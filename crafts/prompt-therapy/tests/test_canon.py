@@ -28,6 +28,38 @@ class CanonTests(unittest.TestCase):
         self.assertEqual(canon.main([]), 2)
 
 
+
+MAP = Path(__file__).resolve().parent / "fixtures" / "chat" / "canon"   # the friction chat's synthetic canon (#15)
+
+
+class MapTests(unittest.TestCase):
+    """The three readers d-work #15 added: problem classes, root groups and segments, anchors."""
+    def setUp(self):
+        self.m = canon.load_map(MAP)
+
+    def test_problem_classes(self):
+        self.assertEqual(sorted(self.m.classes), ["O1", "O10", "O4"])
+        self.assertEqual(self.m.classes["O10"]["name"], "target")
+        self.assertEqual(self.m.classes["O10"]["roots"], "N1.1.1.2.1")
+
+    def test_root_groups(self):
+        self.assertEqual(sorted(self.m.groups), ["K1", "K2", "K3"])
+        self.assertEqual(self.m.groups["K3"]["roots"], "N1.1.1.2.1")
+
+    def test_segments_carry_their_cells_by_group(self):
+        self.assertEqual(self.m.segments["platform-ops"], {"K1": "●", "K2": "●", "K3": "●"})
+        self.assertEqual(self.m.segments["solo-developers"], {"K1": "", "K2": "○", "K3": ""})
+
+    def test_anchors_and_their_observers(self):
+        self.assertEqual(sorted(self.m.anchors), ["A1", "A2"])
+        self.assertEqual(self.m.anchors["A1"]["observers"], "1")
+
+    def test_a_missing_file_gives_an_empty_part(self):
+        m = canon.build_map({"index.md": (MAP / "index.md").read_text()})
+        self.assertEqual(m.classes, {})
+        self.assertEqual(m.anchors, {})
+        self.assertEqual(len(m.segments), 3)
+
 if __name__ == "__main__":
     unittest.main()
 

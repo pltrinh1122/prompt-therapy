@@ -1,0 +1,60 @@
+{
+  "@context": [
+    "https://schema.org",
+    {
+      "dyad": "urn:dyad:term:"
+    }
+  ],
+  "@id": "urn:dyad:dmc:prompt-therapy/evidence-grade",
+  "@type": [
+    "DefinedTermSet",
+    "dyad:DecisionCriterion"
+  ],
+  "identifier": "evidence-grade",
+  "name": "How a canon claim may be stated in the friction chat",
+  "description": "How strongly a claim taken from the canon may be put, by what backs it in the canon at the pinned commit.",
+  "dyad:decides": "How may this claim be stated?",
+  "dyad:inputs": [
+    "the canon id the claim comes from",
+    "that id's label in the canon at the pin: an entry's sources, an anchor's observer count, H on a class, root group or segment, an unobserved tree symptom"
+  ],
+  "hasDefinedTerm": [
+    {
+      "@type": "DefinedTerm",
+      "termCode": "evidence",
+      "name": "Backed by an observation",
+      "dyad:when": "an entry with an observed source, or an anchor with observers",
+      "dyad:then": "state it with E and its observer count; say every count so far is one observer"
+    },
+    {
+      "@type": "DefinedTerm",
+      "termCode": "hypothesis",
+      "name": "A reading not yet observed",
+      "dyad:when": "a problem class, root group, segment, cause or root cause the canon labels H",
+      "dyad:then": "state it as H; when it is about the participant, put it as a question"
+    },
+    {
+      "@type": "DefinedTerm",
+      "termCode": "candidate",
+      "name": "A symptom no one has reported",
+      "dyad:when": "a tree symptom no entry is rooted in",
+      "dyad:then": "name it as an unobserved candidate, never as an entry it resembles"
+    },
+    {
+      "@type": "DefinedTerm",
+      "termCode": "absent",
+      "name": "Outside the canon",
+      "dyad:when": "nothing in the canon at the pin says it",
+      "dyad:then": "say it is not in the canon, with no id; never fill it in from general knowledge; it may be offered as a candidate the chat cannot confirm"
+    }
+  ],
+  "dyad:precedence": "absent before any other: an id is never borrowed for a claim the canon does not make",
+  "dyad:default": "absent",
+  "dyad:judgedBy": {
+    "dyad:kind": "mechanical",
+    "dyad:implementation": "scripts/chat.py"
+  },
+  "isPartOf": "urn:dyad:craft:prompt-therapy",
+  "dyad:home": "playbooks/friction-chat.md",
+  "dyad:owner": "prompt-therapy:product-development"
+}

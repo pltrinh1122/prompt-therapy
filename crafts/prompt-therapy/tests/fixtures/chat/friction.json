@@ -1,0 +1,32 @@
+{
+  "title": "Bring a friction",
+  "participant": "Alex",
+  "note": "Made up for the friction-chat tests (dmc:fixture-source, synthetic). \"Alex\" is not a real person, and nothing here is from any real email.",
+  "opens_thread": false,
+  "agreed": true,
+  "turns": [
+    {
+      "in": "Last week an agent rebuilt a report the way I literally asked, which was not what I needed.",
+      "read": {
+        "chat-door": "friction",
+        "observation-grade": "first-hand",
+        "chat-session": "answer",
+        "evidence-grade": [
+          "evidence",
+          "hypothesis"
+        ]
+      },
+      "out": "That matches S5 (E, 1 observer) in the map: it did what I prompted, not what I actually intended. It belongs to the class O10 (H).\n\nOne level down, the map's reading is that you only see how it understood the request once the work is done.\n\nDoes that fit what happened?\n\nMay I keep one sentence of yours? \"An agent rebuilt a report exactly as worded, not as needed.\" Reply \"yes\" to keep it, or send better wording.\n\nWhy I ask: your yes adds a second observer, which is what moves a reading toward evidence.\n\nStop anytime: reply \"stop\" and that is the end of it.\n\nWren (AI), writing on behalf of [operator name]"
+    },
+    {
+      "in": "Yes, keep it. And yes, I only saw its reading at the end.",
+      "read": {
+        "reply-reading": "note-answer",
+        "chat-door": "friction",
+        "chat-session": "answer",
+        "evidence-grade": "hypothesis"
+      },
+      "out": "Kept, as written. Thank you.\n\nThen the root the map gives is N1.1.1.2.1 (H): nothing captures the work's intent as something you can approve before it runs. What helps, in the map: ask the agent to state its reading of the request, and approve that before it starts.\n\nWould you like to try that on your next request and tell me how it went?\n\nWhy I ask: a tried fix is the strongest thing this chat can learn.\n\nStop anytime: reply \"stop\" and that is the end of it.\n\nWren (AI), writing on behalf of [operator name]"
+    }
+  ]
+}

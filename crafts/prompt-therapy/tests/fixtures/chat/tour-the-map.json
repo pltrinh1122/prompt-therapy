@@ -1,0 +1,27 @@
+{
+  "title": "Tour the map",
+  "participant": "Alex",
+  "note": "Made up for the friction-chat tests (dmc:fixture-source, synthetic). \"Alex\" is not a real person, and nothing here is from any real email.",
+  "opens_thread": false,
+  "agreed": true,
+  "turns": [
+    {
+      "in": "Can you give me the big picture first?",
+      "read": {
+        "chat-door": "tour",
+        "chat-session": "answer",
+        "evidence-grade": "hypothesis"
+      },
+      "out": "The map sorts what people see into problem classes. Three of the commonest:\n\n- O1 (H): it told me something false.\n- O4 (H): it did something other than what I asked.\n- O10 (H): it did what I said, not what I meant.\n\nEach is marked H: a reading the map makes, not yet confirmed by more than its first observer.\n\nShall I take one of them down to its root?\n\nWhy I ask: a root is where a fix would go, and that is usually the useful part.\n\nStop anytime: reply \"stop\" and that is the end of it.\n\nWren (AI), writing on behalf of [operator name]"
+    },
+    {
+      "in": "Yes, the last one.",
+      "read": {
+        "chat-door": "tour",
+        "chat-session": "answer",
+        "evidence-grade": "hypothesis"
+      },
+      "out": "O10 (H) traces, in the map, to one root: N1.1.1.2.1 (H), nothing captures the work's intent as something you can approve before it runs. The agent acts on its reading of your words, and you see that reading only in the result.\n\nA second root sits next to it for checking results: V0.2.1 (H), it gives conclusions without their grounds.\n\nBoth are hypotheses. Would you like to see which groups of users the map says suffer them most?\n\nWhy I ask: that is the segment view, and it may be nearer your question.\n\nStop anytime: reply \"stop\" and that is the end of it.\n\nWren (AI), writing on behalf of [operator name]"
+    }
+  ]
+}

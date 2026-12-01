@@ -1,0 +1,75 @@
+{
+  "@context": [
+    "https://schema.org",
+    {
+      "dyad": "urn:dyad:term:"
+    }
+  ],
+  "@id": "urn:dyad:dmc:prompt-therapy/chat-door",
+  "@type": [
+    "DefinedTermSet",
+    "dyad:DecisionCriterion"
+  ],
+  "identifier": "chat-door",
+  "name": "Which way into the friction chat a message opens",
+  "description": "Which of the chat's ways in a participant's message opens, so each reply answers what was asked and nothing else.",
+  "dyad:decides": "Which way into the chat does this message open?",
+  "dyad:inputs": [
+    "the message, with quoted earlier mail removed",
+    "the ways in already used in the thread",
+    "whether consent is agreed (dmc:consent)"
+  ],
+  "hasDefinedTerm": [
+    {
+      "@type": "DefinedTerm",
+      "termCode": "tour",
+      "name": "A walk across the whole map",
+      "dyad:when": "they ask for the big picture, the kinds of problem, or what causes them in general",
+      "dyad:then": "answer from the problem classes and their roots, one class or root a reply"
+    },
+    {
+      "@type": "DefinedTerm",
+      "termCode": "segment",
+      "name": "A look through one group of users",
+      "dyad:when": "they name or describe a group of people who work with agents",
+      "dyad:then": "answer from that segment's row: its root groups, which come from its own tree and which are readings, and its anchors"
+    },
+    {
+      "@type": "DefinedTerm",
+      "termCode": "friction",
+      "name": "Something they saw an agent do",
+      "dyad:when": "they describe something an agent did, first-hand or not",
+      "dyad:then": "match it to the canon one level at a time; dmc:observation-grade decides what may be kept"
+    },
+    {
+      "@type": "DefinedTerm",
+      "termCode": "meta",
+      "name": "How the chat works",
+      "dyad:when": "they ask what this is, how it works, who reads it or what is kept",
+      "dyad:then": "answer from this play-book and the invitation's terms"
+    },
+    {
+      "@type": "DefinedTerm",
+      "termCode": "off-scope",
+      "name": "Advice beyond what the canon holds",
+      "dyad:when": "they ask which segment to pick, what to build, how to price, or anything about their company, users or market",
+      "dyad:then": "decline in the email: say what the canon holds and how strong it is, never which way to go; escalate to the operator"
+    },
+    {
+      "@type": "DefinedTerm",
+      "termCode": "stop",
+      "name": "Ending the chat",
+      "dyad:when": "any wish to stop, pause or delete",
+      "dyad:then": "dmc:consent decides which; nothing else is answered"
+    }
+  ],
+  "dyad:precedence": "stop, then off-scope, then meta, then friction, then segment, then tour",
+  "dyad:default": "meta",
+  "dyad:judgedBy": {
+    "dyad:kind": "inference",
+    "dyad:implementation": "scripts/chat.py"
+  },
+  "isPartOf": "urn:dyad:craft:prompt-therapy",
+  "dyad:home": "playbooks/friction-chat.md",
+  "dyad:owner": "prompt-therapy:product-development"
+}

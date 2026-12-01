@@ -10,6 +10,13 @@ An entry is rooted in a tree by its `sources:` items of the form `<tree>:<id>`. 
 `<canvas>/<segment>/why-tree.md` (named by its directory) or a reference tree `<canvas>/reference/<name>.md` (named by
 its file); the merged `<canvas>/why-tree.md` repeats the segments' nodes and is not read.
 `load_at` reads the same files at a pinned commit of a local dyad-system checkout (`git show`), read-only.
+The map beside the canon (d-work #15, for the friction chat), read by `load_map` and `load_map_at`:
+- problem classes: the rows `| **O<n>** <name> | <what you see> | <proficiency> | <roots> |` of `future-work.md`,
+  which labels every line **H**;
+- root groups: the rows `| **K<n>** <text> | <roots> | <why> |` of `index.md`;
+- segments: the rows ``| `<segment>` | <cells> | <K1> | … |`` of `index.md`'s segment × class table, each cell ● (from
+  the segment's own source tree), ○ (a reading, **H**) or empty;
+- anchors: the headings `## A<n> <text>` of `anchors.md`, each with its `observers: <n>` line.
   canon.py summary <canvas dir>
   canon.py summary --at <repo> <commit> [<canvas path>]
 """
@@ -31,10 +38,17 @@ SECTION_END = re.compile(r"^## (candidates|excluded)\b", re.I)
 FIELD = re.compile(r"^([a-z]+): (.*)$")
 NODE = re.compile(r"^(?P<indent>\s*)(?P<id>[A-Z]+\d+(?:\.\d+)*) \[(?P<kind>[a-z-]+)[;\]][^\]]*\]? ?(?P<text>.*)$")
 LINK = re.compile(r"^(?P<indent>\s*)→ (?P<id>[A-Z]+\d+(?:\.\d+)*)\s*$")
+MAP_FILES = ("future-work.md", "index.md", "anchors.md")   # the map's files, beside symptoms.md
+CLASS_ROW = re.compile(r"^\| \*\*(O\d+)\*\* ([^|]+?) \| ([^|]+?) \| ([^|]+?) \| ([^|]+?) \|\s*$")
+GROUP_ROW = re.compile(r"^\| \*\*(K\d+)\*\* ([^|]+?) \| ([^|]+?) \| [^|]*\|\s*$")
+SEGMENT_ROW = re.compile(r"^\| `([a-z][a-z-]*)` \| ([^|]+?) \|((?: [●○]? \|)+)\s*$")
+ANCHOR = re.compile(r"^## (A\d+) (.+)$")
+OBSERVERS = re.compile(r"^observers: (\d+)\s*$")
 
 INVARIANTS = [   # crafts/syseng/rules/invariants.md
     ("kinds-distinct", lambda: len(set(KINDS)) == len(KINDS)),
     ("anchor-is-a-kind", lambda: "anchor" in KINDS and "symptom" in KINDS),
+    ("map-files-distinct", lambda: len(set(MAP_FILES)) == len(MAP_FILES) and "symptoms.md" not in MAP_FILES),
     ("tree-names", lambda: tree_name("evaluation/why-tree.md") == "evaluation" and tree_name("reference/x.md") == "x"
                            and tree_name("why-tree.md") is None and tree_name("reference/why-tree.md") == "why-tree"),
 ]
@@ -65,6 +79,61 @@ class Canon:
         """The nodes one step below a node: its children, links resolved, in order."""
         nodes = self.trees[tree]
         return [nodes[c] for c in nodes[node_id].children if c in nodes]
+
+
+@dataclass
+class Map:
+    """The map beside the canon: problem classes, root groups, segments and anchors (d-work #15)."""
+    classes: dict[str, dict[str, str]]       # O id -> name, see, proficiency, roots
+    groups: dict[str, dict[str, str]]        # K id -> text, roots
+    segments: dict[str, dict[str, str]]      # segment -> {K id: "●" | "○" | ""}
+    anchors: dict[str, dict[str, str]]       # A id -> text, observers
+
+
+def parse_classes(text: str) -> dict[str, dict[str, str]]:
+    return {m[1]: {"name": m[2].strip(), "see": m[3].strip(), "proficiency": m[4].strip(), "roots": m[5].strip()}
+            for m in map(CLASS_ROW.match, text.splitlines()) if m}
+
+
+def parse_groups(text: str) -> dict[str, dict[str, str]]:
+    return {m[1]: {"text": m[2].strip(), "roots": m[3].strip()} for m in map(GROUP_ROW.match, text.splitlines()) if m}
+
+
+def parse_segments(text: str, groups: list[str]) -> dict[str, dict[str, str]]:
+    """The segment × class table's rows, each cell keyed by the root groups in order."""
+    out = {}
+    for m in map(SEGMENT_ROW.match, text.splitlines()):
+        if m:
+            cells = [c.strip() for c in m[3].split("|")[:-1]]
+            out[m[1]] = dict(zip(groups, cells))
+    return out
+
+
+def parse_anchors(text: str) -> dict[str, dict[str, str]]:
+    out, cur = {}, None
+    for line in text.splitlines():
+        if m := ANCHOR.match(line):
+            cur = out[m[1]] = {"text": m[2].strip(), "observers": "0"}
+        elif line.startswith("## "):
+            cur = None
+        elif cur is not None and (m := OBSERVERS.match(line)):
+            cur["observers"] = m[1]
+    return out
+
+
+def build_map(files: dict[str, str]) -> Map:
+    """The map from {file name: text} of `MAP_FILES`; a missing file gives an empty part."""
+    groups = parse_groups(files.get("index.md", ""))
+    return Map(parse_classes(files.get("future-work.md", "")), groups,
+               parse_segments(files.get("index.md", ""), list(groups)), parse_anchors(files.get("anchors.md", "")))
+
+
+def load_map(canvas: Path) -> Map:
+    return build_map({f: (canvas / f).read_text() for f in MAP_FILES if (canvas / f).exists()})
+
+
+def load_map_at(repo: Path, commit: str, canvas: str = CANVAS) -> Map:
+    return build_map({f: git_show(repo, commit, f"{canvas}/{f}") for f in MAP_FILES})
 
 
 def parse_entries(text: str) -> dict[str, Entry]:
@@ -163,6 +232,9 @@ def main(argv: list[str]) -> int:
         return 2
     print(f"canon: {len(c.entries)} entries, {len(c.trees)} trees, "
           f"{sum(len(t) for t in c.trees.values())} nodes")
+    m = load_map(Path(argv[1])) if len(argv) == 2 else load_map_at(Path(argv[2]), argv[3], *argv[4:])
+    print(f"map: {len(m.classes)} classes, {len(m.groups)} root groups, {len(m.segments)} segments, "
+          f"{len(m.anchors)} anchors")
     return 0
 
 
