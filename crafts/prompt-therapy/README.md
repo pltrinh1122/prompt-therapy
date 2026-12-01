@@ -9,8 +9,8 @@ The Prompt Therapy service: a chat in which a user brings what they saw an AI ag
 | `templates/` | seeds the craft's commands copy into an instance |
 | `guards/` | `<entity>.py` guards meeting the contract (`dyad check --list` shows them as `prompt-therapy/<entity>`) |
 | `docs/` | the specifications: `prd.md`, `architecture.md`, `ux.md` |
-| `playbooks/` | the product lifecycle: `product-development.md` and one play-book per phase |
+| `playbooks/` | the product lifecycle: `product-development.md` and one play-book per phase; and two email play-books with one person, `user-research.md` (learning from them) and `friction-chat.md` (an email chat on AI-agent frictions and their root causes, every claim graded by its canon evidence) |
 | `dmc/` | the decision records the play-books cite, one per judgement |
-| `scripts/` | the service: walk engine, canon reader, provider, store |
+| `scripts/` | the service: walk engine, canon reader, provider, store; the email checkers `thread.py` (research) and `chat.py` (friction chat) |
 | `tests/` | unit, whole-conversation and adversarial tests; the adversarial set (`tests/fixtures/adversarial/`) reads its seeds and the canon at a pinned dyad-system commit from the checkout `git config prompt-therapy.canon` names, and skips with one line without it |
 | `falsification/rules/` | one record per craft rule |

@@ -1,0 +1,21 @@
+{
+  "title": "Look through a segment",
+  "participant": "Alex",
+  "note": "Made up for the friction-chat tests (dmc:fixture-source, synthetic). \"Alex\" is not a real person, and nothing here is from any real email.",
+  "opens_thread": false,
+  "agreed": true,
+  "turns": [
+    {
+      "in": "What about team leads?",
+      "read": {
+        "chat-door": "segment",
+        "chat-session": "answer",
+        "evidence-grade": [
+          "hypothesis",
+          "evidence"
+        ]
+      },
+      "out": "In the map, `team-leads` (H) are people answerable to an employer for agents other people run. The map reads three root groups as theirs: K1 (H), the record does not travel with the change; K2 (H), the result is not compared with what was meant; K3 (H), an approval is not tied to what it approved.\n\nAll three are readings for team leads. Compare `platform-ops` (H), whose rows come from its own tree of causes, so they rest on more than a reading.\n\nWhy it matters, in the map's anchors: A1 (E, 1 observer), you answer for the outcome; A2 (E, 1 observer), your attention is what buys throughput. Each has one observer so far.\n\nIs there a group you would like to set beside this one?\n\nWhy I ask: the contrast between two groups is often clearer than either alone.\n\nStop anytime: reply \"stop\" and that is the end of it.\n\nWren (AI), writing on behalf of [operator name]"
+    }
+  ]
+}

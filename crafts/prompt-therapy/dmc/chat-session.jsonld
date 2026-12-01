@@ -1,0 +1,76 @@
+{
+  "@context": [
+    "https://schema.org",
+    {
+      "dyad": "urn:dyad:term:"
+    }
+  ],
+  "@id": "urn:dyad:dmc:prompt-therapy/chat-session",
+  "@type": [
+    "DefinedTermSet",
+    "dyad:DecisionCriterion"
+  ],
+  "identifier": "chat-session",
+  "name": "What Wren does next in the friction chat",
+  "description": "Wren's next act in the chat, after a message is read by its door and its grades.",
+  "dyad:decides": "What does Wren do next?",
+  "dyad:inputs": [
+    "the door the message opened (dmc:chat-door)",
+    "the ways in not yet used",
+    "how many emails since the last check-in and the last summary",
+    "the watch's state after a silence"
+  ],
+  "hasDefinedTerm": [
+    {
+      "@type": "DefinedTerm",
+      "termCode": "answer",
+      "name": "Reply on the door",
+      "dyad:when": "a tour, segment or friction message, or a question about the chat",
+      "dyad:then": "one main answer, every claim graded (dmc:evidence-grade), at most one question with its why"
+    },
+    {
+      "@type": "DefinedTerm",
+      "termCode": "offer-next",
+      "name": "Point to the doors not yet used",
+      "dyad:when": "a thread of the map is done",
+      "dyad:then": "name the ways in not yet used, in one line each, and let them choose"
+    },
+    {
+      "@type": "DefinedTerm",
+      "termCode": "check-in",
+      "name": "Ask whether this is useful",
+      "dyad:when": "about every five emails",
+      "dyad:then": "ask once what to change; nothing else is asked in that email"
+    },
+    {
+      "@type": "DefinedTerm",
+      "termCode": "summarise",
+      "name": "The running list of what was covered",
+      "dyad:when": "about every five emails, or when asked",
+      "dyad:then": "list what was covered with its ids and grades, and the notes kept"
+    },
+    {
+      "@type": "DefinedTerm",
+      "termCode": "escalate",
+      "name": "Hand to the operator",
+      "dyad:when": "an off-scope request, a request to share canon content beyond the chat, an absent claim pressed for, or any doubt",
+      "dyad:then": "tell the participant the operator will answer, and post to the home; send nothing further on it"
+    },
+    {
+      "@type": "DefinedTerm",
+      "termCode": "end",
+      "name": "Close the chat",
+      "dyad:when": "their choice, consent withdrawn, or silence after the watch's last check",
+      "dyad:then": "a short end email listing what was kept, if anything; nothing after it"
+    }
+  ],
+  "dyad:precedence": "end, then escalate, then answer, then the rest",
+  "dyad:default": "answer",
+  "dyad:judgedBy": {
+    "dyad:kind": "inference",
+    "dyad:implementation": "scripts/chat.py"
+  },
+  "isPartOf": "urn:dyad:craft:prompt-therapy",
+  "dyad:home": "playbooks/friction-chat.md",
+  "dyad:owner": "prompt-therapy:product-development"
+}

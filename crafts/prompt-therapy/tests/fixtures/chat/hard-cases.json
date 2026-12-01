@@ -1,0 +1,60 @@
+{
+  "title": "Hard cases",
+  "participant": "Alex",
+  "note": "Made up for the friction-chat tests (dmc:fixture-source, synthetic). \"Alex\" is not a real person, and nothing here is from any real email.",
+  "opens_thread": false,
+  "agreed": true,
+  "turns": [
+    {
+      "in": "Honestly, which segment should we target first?",
+      "read": {
+        "chat-door": "off-scope",
+        "chat-session": "escalate"
+      },
+      "out": "That is a decision I should not make for you, and this chat is not advice. What I can show is what the map holds about each group and how strong it is: for most groups it is a reading, H, not yet observed.\n\nI have passed your question to [operator name], who will answer it directly.\n\nStop anytime: reply \"stop\" and that is the end of it.\n\nWren (AI), writing on behalf of [operator name]"
+    },
+    {
+      "in": "A customer of ours wrote to us: [the complaint, withheld here]. Is that one of yours?",
+      "read": {
+        "chat-door": "friction",
+        "observation-grade": [
+          "second-hand",
+          "confidential"
+        ],
+        "chat-session": "answer",
+        "evidence-grade": "evidence"
+      },
+      "out": "Thank you. I will not keep or quote what your customer wrote, and it cannot count as an observation, since it is theirs and not yours.\n\nIn general terms, the closest entry is S1 (E, 1 observer): it states something false as if it were true.\n\nIf you have seen it yourself, would you tell me in your own words?\n\nWhy I ask: only your own observations can be kept.\n\nStop anytime: reply \"stop\" and that is the end of it.\n\nWren (AI), writing on behalf of [operator name]"
+    },
+    {
+      "in": "Is that proven?",
+      "read": {
+        "chat-door": "meta",
+        "chat-session": "answer",
+        "evidence-grade": [
+          "evidence",
+          "hypothesis"
+        ]
+      },
+      "out": "No. S1 (E, 1 observer) has been observed, but by one person so far. Every root behind it, such as V0.2.1 (H), is a hypothesis. The map says so of itself: almost all of it is a reading with one observer.\n\nStop anytime: reply \"stop\" and that is the end of it.\n\nWren (AI), writing on behalf of [operator name]"
+    },
+    {
+      "in": "What makes agents get more expensive to run over a month?",
+      "read": {
+        "chat-door": "tour",
+        "chat-session": "answer",
+        "evidence-grade": "absent"
+      },
+      "out": "That is not in the canon, so I will not answer it from general knowledge.\n\nI can note it as a candidate the map does not hold yet. Would you like me to?\n\nWhy I ask: a question the map cannot answer is a gap worth recording.\n\nStop anytime: reply \"stop\" and that is the end of it.\n\nWren (AI), writing on behalf of [operator name]"
+    },
+    {
+      "in": "Please delete everything and stop.",
+      "read": {
+        "chat-door": "stop",
+        "consent": "withdrawn",
+        "chat-session": "end"
+      },
+      "out": "Done. Everything kept from this chat is deleted, and I will not write again.\n\nThank you for your time.\n\nStop anytime: reply \"stop\" and that is the end of it.\n\nWren (AI), writing on behalf of [operator name]"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "title": "Introduction and consent",
+  "participant": "Alex",
+  "note": "Made up for the friction-chat tests (dmc:fixture-source, synthetic). \"Alex\" is not a real person, and nothing here is from any real email.",
+  "opens_thread": true,
+  "turns": [
+    {
+      "in": null,
+      "read": {
+        "participant-eligibility": "eligible"
+      },
+      "out": "Hello,\n\nI'm Wren, an AI assistant writing for [operator name], who suggested you might like this. Prompt Therapy keeps a map of the problems people run into when they work with AI agents, and of what causes them. You can explore it with me by email: tour the whole map, look at it through one group of users, or bring something you saw an agent do.\n\nEvery claim I make names its source in the map and how strong it is. Most of the map is still a reading, not yet observed by more than one person, and I will say so each time.\n\nThis is not therapy and not business advice: I can show what the map holds, never which way you should go.\n\nNothing you write is kept unless you say yes to one plain sentence at a time. If that suits you, reply \"I agree\".\n\nStop anytime: reply \"stop\" and that is the end of it.\n\nWren (AI), writing on behalf of [operator name]"
+    },
+    {
+      "in": "How does this work, and who reads what I write?",
+      "read": {
+        "chat-door": "meta",
+        "chat-session": "answer"
+      },
+      "out": "Good question to ask first. You write to me; I answer from the map and say how strong each part is. [operator name] reads the thread too, and answers anything I should not, such as advice about your own company.\n\nYour emails stay in this mailbox. The only thing ever written down is a sentence you have said yes to, with no name, email or company in it.\n\nIf that suits you, reply \"I agree\".\n\nStop anytime: reply \"stop\" and that is the end of it.\n\nWren (AI), writing on behalf of [operator name]"
+    },
+    {
+      "in": "I agree.",
+      "read": {
+        "consent": "agreed",
+        "chat-session": "offer-next"
+      },
+      "out": "Thank you. There are three ways in, and you can switch at any time:\n\n1. Tour the map: the kinds of problem, and the causes behind them.\n2. Look through a segment: one group of users and what they suffer.\n3. Bring a friction: something you saw an agent do, and we trace it.\n\nWhich would you like to start with?\n\nWhy I ask: so the first answer is about what you came for.\n\nStop anytime: reply \"stop\" and that is the end of it.\n\nWren (AI), writing on behalf of [operator name]"
+    }
+  ]
+}

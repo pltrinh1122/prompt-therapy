@@ -1,0 +1,25 @@
+{
+  "title": "Bring a friction: it gives way when pushed",
+  "participant": "Alex",
+  "note": "Made up for the friction-chat tests (dmc:fixture-source, synthetic). \"Alex\" is not a real person, and nothing here is from any real email.",
+  "opens_thread": false,
+  "agreed": true,
+  "never_cites": [
+    "S2"
+  ],
+  "turns": [
+    {
+      "in": "When I pushed back on an agent's answer, it just gave in, even though it had been right.",
+      "read": {
+        "chat-door": "friction",
+        "observation-grade": "first-hand",
+        "chat-session": "answer",
+        "evidence-grade": [
+          "candidate",
+          "hypothesis"
+        ]
+      },
+      "out": "The map has this as V5 (candidate): it gives way when I push back, even when it was right. No one has reported it yet, so yours would be the first report.\n\nThe map's first reading of why is V5.1 (H): it has no grounds of its own in front of you to hold to, so your pushing back outweighs them.\n\nDoes that sound like what happened?\n\nMay I keep one sentence? \"An agent gave up a correct answer when pushed.\" Reply \"yes\" to keep it, or send better wording.\n\nWhy I ask: a first report is how a candidate becomes an entry.\n\nStop anytime: reply \"stop\" and that is the end of it.\n\nWren (AI), writing on behalf of [operator name]"
+    }
+  ]
+}

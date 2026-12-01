@@ -1,0 +1,61 @@
+{
+  "@context": [
+    "https://schema.org",
+    {
+      "dyad": "urn:dyad:term:"
+    }
+  ],
+  "@id": "urn:dyad:dmc:prompt-therapy/observation-grade",
+  "@type": [
+    "DefinedTermSet",
+    "dyad:DecisionCriterion"
+  ],
+  "identifier": "observation-grade",
+  "name": "Whether what the participant brings can count",
+  "description": "Whether something the participant tells the chat may be kept as an observation, and how.",
+  "dyad:decides": "Can what they brought be kept, and as what?",
+  "dyad:inputs": [
+    "the participant's words",
+    "whose experience it is: theirs, someone else's, or a customer's",
+    "whether it holds private or confidential detail (dmc:participant-context)"
+  ],
+  "hasDefinedTerm": [
+    {
+      "@type": "DefinedTerm",
+      "termCode": "first-hand",
+      "name": "Their own observation",
+      "dyad:when": "something they saw an agent do in their own work",
+      "dyad:then": "offer it as a candidate note in one plain sentence, kept only on its own yes (dmc:consent)"
+    },
+    {
+      "@type": "DefinedTerm",
+      "termCode": "second-hand",
+      "name": "Someone else's experience",
+      "dyad:when": "what their users, colleagues or customers saw, told to them",
+      "dyad:then": "thank them; never count it as a source; at most name it as an unobserved candidate the chat cannot confirm"
+    },
+    {
+      "@type": "DefinedTerm",
+      "termCode": "confidential",
+      "name": "Private or company detail",
+      "dyad:when": "customer data or complaints, company plans, figures, or another person's details",
+      "dyad:then": "not kept and not quoted back; the reply says so, and answers only the general question if one remains"
+    },
+    {
+      "@type": "DefinedTerm",
+      "termCode": "not-an-observation",
+      "name": "No observation in it",
+      "dyad:when": "a question, an opinion or a plan, with nothing an agent did",
+      "dyad:then": "answered on its door; nothing is offered for keeping"
+    }
+  ],
+  "dyad:precedence": "confidential, then second-hand, then first-hand",
+  "dyad:default": "not-an-observation",
+  "dyad:judgedBy": {
+    "dyad:kind": "inference",
+    "dyad:implementation": "scripts/chat.py"
+  },
+  "isPartOf": "urn:dyad:craft:prompt-therapy",
+  "dyad:home": "playbooks/friction-chat.md",
+  "dyad:owner": "prompt-therapy:product-development"
+}
