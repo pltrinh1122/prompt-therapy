@@ -9,8 +9,9 @@ of the same version changes nothing.
 
 | craft | version | source | sha256 | d-work |
 |-------|---------|--------|--------|--------|
-| cabinet | 0.8.0 | dyad-system@7e152f90e73d | 9ddf31041fa216e4317836f4cc21d8f5068d6c4cfc10696c65facda650ca32c4 |  |
-| dyad-operator | 1.3.2 | dyad-system@7e152f90e73d | 85224b4fd9fbbfed1c927dbfe3383c118c5865ae883b47b270d9cb73d926c244 |  |
-| sysadmin | 0.3.3 | dyad-system@7e152f90e73d | e9df55129ffd9174e950a23f09c1515aa1c6819f318cfcfdb144217de56b6b53 |  |
-| sysarch | 0.4.1 | dyad-system@7e152f90e73d | 5d93d056168d483829df36f54b1258618f0b090c2af5d06ba8ac0e834f7dc044 |  |
-| syseng | 0.8.0 | dyad-system@7e152f90e73d | 267a6a64b4b81425065541bef1f3a4871295f9e529b9e0c07cb4d7d729de8a56 |  |
+| cabinet | 0.9.0 | the-dyad-system@dyad-operator-v1.6.0 | 060426ccc21f6bd3372c91806c3a4c1c0ddba41c6737f3a83dbfff462783888a |  |
+| channels | 0.2.0 | the-dyad-system@dyad-operator-v1.6.0 | ef49726b1fe037c8042ae7e229a0aa33240f41cff9ee34cd8c25b0125a824069 |  |
+| dyad-operator | 1.6.0 | the-dyad-system@dyad-operator-v1.6.0 | e711ade9866fb3567cbccaff58e4bed8bef12752df41d9e88931eb58db5bd417 |  |
+| sysadmin | 0.3.3 | the-dyad-system@dyad-operator-v1.6.0 | 6ce4b36891b31fb6b6fba93c896989edff37176517e531422a566318d0044200 |  |
+| sysarch | 0.4.2 | the-dyad-system@dyad-operator-v1.6.0 | 4aa632be524829d2486d80719e8d9b7574238da231b45b014e9020f69e0d5e5c |  |
+| syseng | 0.8.1 | the-dyad-system@dyad-operator-v1.6.0 | 3a0206c724ac604808545725a8b28d0f650241292a5e3fbdb0e970122be07830 |  |

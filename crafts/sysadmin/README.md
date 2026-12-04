@@ -7,7 +7,7 @@ d-work #155 (plan `agent-corpus/d-work/plans/155.md`, classification table adopt
 core craft `dyad-operator` (`dyad/`) keeps the process kernels of those Rules; each kernel cites the
 craft rule it reads by path ("the active craft's <rule> rule"). Version: `VERSION` (0.3.0).
 
-Authored at `pltrinh1122/workstation` since #155; its authoring home moved here by d-work #58
+Authored in an operator's workstation repository from #155; its authoring home moved to the core's repository by d-work #58
 (2026-09-17, this repo's own audit `agent-corpus/audits/2026-09-17-sysadmin-minimum.md`), tree
 taken byte-for-byte from workstation `main` `0d50804`. Workstation now installs this craft from the
 `dyad-system` release rather than authoring it (its own d-work); `workstation-corpus/` keeps every

@@ -66,6 +66,14 @@ class CaseTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, root, ignore_errors=True)
         msgs = naming.check_package(root, data=self.data, table=self.table)
         self.assertEqual([m for m in msgs if "refused" in m], ["dyad/CLAUDE.md:1: the term 'bond' is refused here (dyad-bond is another system)"])
+    def test_the_readme_seeds_pass_as_new_names(self):
+        """#714: the core's README seeds, `<store>-README.md`, are on the closed list, so a fresh install, whose base
+        holds neither, does not fail them as new names; a seed spelled otherwise still does."""
+        upper = naming.load_rules()["upper"]
+        seeds = ["dyad/templates/rows-README.md", "crafts/sysadmin/templates/events-README.md"]
+        self.assertEqual(naming.check_case(seeds, upper, set()), [])
+        self.assertEqual([m.split(":")[0] for m in naming.check_case(["dyad/templates/Rows-readme.md"], upper, set())],
+                         ["dyad/templates/Rows-readme.md"])
     def test_live_data_has_the_closed_list_and_the_refusal(self):
         r = naming.load_rules()
         for name in ("VERSION", "README.md", "CLAUDE.md", "CHANGELOG.md", "VOCABULARY.md", "REGISTRY.md", "RULE-*-*.md"):
