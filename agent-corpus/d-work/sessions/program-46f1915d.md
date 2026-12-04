@@ -1,5 +1,5 @@
 session: program-46f1915d
-seen: 2026-12-04T04:27:04+00:00
+seen: 2026-12-04T04:43:53+00:00
 root: /home/user/pt-main
 rows: 3 17 18
 files: 0.5.0 0.6.0 agent-corpus/falsification/mollick-organizational-ai-gap.md crafts/prompt-therapy/README.md crafts/prompt-therapy/VERSION crafts/prompt-therapy/dmc/client-introduction.jsonld crafts/prompt-therapy/dmc/interview-plan.jsonld crafts/prompt-therapy/playbooks/consultant-interview.md crafts/prompt-therapy/scripts/chat.py crafts/prompt-therapy/tests/fixtures/chat/consultant-*.json crafts/prompt-therapy/tests/test_chat.py
