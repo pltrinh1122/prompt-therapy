@@ -30,6 +30,11 @@ defines what each value means.
 | awaiting-you | on | `on` \| `off` | Rule-3 (Batch disposition: the closing line every reply ends with) |
 | coming | on | `on` \| `off` | Rule-3 (Batch disposition: the Coming part of the closing line) |
 | recommended-next | on | `on` \| `off` | Rule-3 (Batch disposition: the Recommended part of the closing line) |
+| question-page | off | `on` \| `off` | Rule-3 (Batch disposition: the question page of the next-best disposition; `dyad/dmc/next-best-disposition.jsonld`) |
+| open-kinds-max | 2 | a positive integer (kinds of question outstanding at once; a solo counts as the only one) | Rule-3 (Batch disposition: the next-best disposition's bound; default `dyad/dmc/next-best-disposition.jsonld`) |
+| solo-binding-min | 3 | a positive integer (the binding size, PRs merged plus rows accreted or retired, at which a done question is asked alone) | Rule-3 (Batch disposition: the next-best disposition's solo threshold; default `dyad/dmc/next-best-disposition.jsonld`) |
+| nbd-criticality-weight | 1.0 | a number, 0 or more (the weight of a question's criticality in the order inside an outcome; 0 turns the term off) | Rule-3 (Batch disposition: the next-best disposition's order, its weights the operator's; default `dyad/dmc/next-best-disposition.jsonld`) |
+| nbd-age-weight | 0.5 | a number, 0 or more (the weight of each day a question has waited since it was asked; 0 turns the term off) | Rule-3 (Batch disposition: the next-best disposition's order, its weights the operator's; default `dyad/dmc/next-best-disposition.jsonld`) |
 | hygiene-stale-days | 30 | a positive integer (days) | Rule-3 (backlog hygiene, the `hygiene I…` and `candidate:` lines of the home's read (`dyad board resume`): `dyad/scripts/hygiene.py`; default `dyad/dmc/backlog-hygiene.jsonld`) |
 | hygiene-similar | 0.35 | a number between 0 and 1 | Rule-3 (backlog hygiene, the `hygiene I…` and `candidate:` lines of the home's read (`dyad board resume`): `dyad/scripts/hygiene.py`; default `dyad/dmc/backlog-hygiene.jsonld`) |
 | hygiene-top | 10 | a positive integer (pairs) | Rule-3 (backlog hygiene, the `hygiene I…` and `candidate:` lines of the home's read (`dyad board resume`): `dyad/scripts/hygiene.py`; default `dyad/dmc/backlog-hygiene.jsonld`) |
@@ -47,6 +52,19 @@ defines what each value means.
 | promotion-adjacency-min | 3 | a positive integer (the adjacency score that alone makes a candidate adjacent) | Rule-3 (backlog promotion, judged by the home: `dyad/playbooks/d-work.md`; default `dyad/dmc/promotion.jsonld`) |
 | hardening-mandate | off | `off` \| `on` | Rule-3 (Scope and Ledger: a standing mandate that opens a backlog row of hardening work with no intent or plan question; `dyad/dmc/hardening-work.jsonld`, `dyad/dmc/hardening-due.jsonld`), Rule-2 (Binding: a mandate) |
 | hardening-ceiling | 1 | a positive integer (hardening rows in flight under the mandate at once) | Rule-3 (the mandate's capacity: `dyad dwork state --mandate-preference`; default `dyad/dmc/hardening-due.jsonld`) |
+| attention-mandate | off | `off` \| `on` | Rule-3 (Scope and Ledger: a standing mandate that opens a backlog row of attention work with no intent or plan question, its Done asked at the weekly review; `dyad/dmc/attention-work.jsonld`, `dyad/dmc/attention-due.jsonld`), Rule-2 (Binding: a mandate preference) |
+| attention-ceiling | 1 | a positive integer (attention rows in flight under the mandate at once) | Rule-3 (the mandate's capacity: `dyad dwork state --mandate-preference`; default `dyad/dmc/attention-due.jsonld`) |
+| attention-conflict | goals-first | `goals-first` \| `blend` | Rule-3 (Batch disposition: the Recommended part ordered by the attention strategy, `dyad/scripts/strategy.py`; `dyad/dmc/attention-strategy.jsonld`) |
+| focus-half-life-days | 1 | a positive number of days (a focus's weight halves over each) | Rule-3 (the attention strategy's focus decay: `dyad/scripts/strategy.py`; default `dyad/dmc/attention-strategy.jsonld`) |
+| inferred-focus-weight | 0.5 | a number between 0 and 1 (an inferred focus's weight against a stated one's 1) | Rule-3 (the attention strategy: `dyad/scripts/strategy.py`; default `dyad/dmc/attention-strategy.jsonld`) |
+| work-owner | none | an account or organization handle, with an optional note in parentheses | Rule-3 (Batch disposition: which calendar binding the attention calendar reads; the attention play-book A7) |
+| calendar-question-minutes | 3 | a positive integer (minutes a question is taken to cost inside a window) | Rule-3 (Batch disposition: the attention calendar; default `dyad/dmc/attention-calendar.jsonld`) |
+| calendar-window-min | 10 | a positive integer (minutes: a shorter marked stretch is no window) | Rule-3 (Batch disposition: the attention calendar; default `dyad/dmc/attention-calendar.jsonld`) |
+| answer-quoting | off | `off` \| `on` | Rule-3 (Answer grammar: whether the home invites the quoted answer) |
+| chief-of-staff-nickname | none | one word, or `none` | Rule-2 (the agent signs as itself, never as the operator; `dyad/dmc/cos-nickname.jsonld`) |
+| agent-signature | none | a closing line, or `none` | Rule-2 (the line the agent signs its own outbound drafts with, never the operator's) |
+| operator-signature | none | a closing line, or `none` | Rule-2 (the line a draft written for the operator ends with, which the operator sends) |
+| calendar-mandate | off | `off` \| `on` | Rule-2 (Binding: a mandate preference for one class of act, calendar writes with no attendees), Rule-3 (Scope) |
 
 - `merge-disposition`
   - `separate` — every PR merge is its own counter-prompt (`Y/N: merge #N?`) before the
@@ -266,3 +284,78 @@ defines what each value means.
   - `off` — the closing line has no third part.
   - Why: the authoring operator's prompts, "i think it's appropriate for us to implement a "Recommended for next:"
     with that are the outcomes of triggers" and "make "Recommended for next:" as a preference that's default to "on"".
+- `question-page` — whether the home publishes the outstanding questions as one private page (Rule-3 Batch disposition;
+  d-work #706): one card per question from `dyad board cards`, re-rendered after each recorded ask or answer, board first
+  and page second. The page is a cache of the board: it holds no `Y` and no full evidence, and every answer is given in
+  chat. A form preference: it authorizes nothing.
+  - `off` — the value this template ships, and the reading of an absent key: the closing line ends with
+    `details: dyad board cards` while any question is outstanding.
+  - `on` — the home publishes the page where its harness can make one, and gives its URL once in the closing line.
+- `open-kinds-max` — how many kinds of question may be outstanding at once (`dyad/dmc/next-best-disposition.jsonld`; a
+  tunable, d-work #590's kind): a ready question of a further kind is deferred, recorded and never refused, and counted
+  as `deferred <n>` in Coming; a solo question outstanding counts as the only kind. A value absent or outside `allowed`
+  reads as `2`.
+- `solo-binding-min` — the binding size (PRs a Done merges plus the rows it accretes or retires) at which a Done is
+  asked alone (`dyad/dmc/next-best-disposition.jsonld`; a tunable). Destructive and release questions are always asked
+  alone, whatever this is. A value absent or outside `allowed` reads as `3`.
+- `nbd-criticality-weight`, `nbd-age-weight` — the weights of the order inside each outcome of the next-best disposition
+  (d-work #709; `dyad/dmc/next-best-disposition.jsonld`): after the attention order (#705), questions are ranked by
+  criticality-weight × criticality (the binding size, one for a question checked against the output, one for an entry
+  the home marked `present: solo`) plus age-weight × the days waited since asked, highest first, so an old question
+  rises and none starves. Each is read from the operator's own store first (`operator/settings.md`, or
+  `preferences-corpus/ATTENTION.md`), then this table, then the record's default (`1.0`, `0.5`); a negative or unread
+  value reads as the default. No weight changes an outcome: destructive and release questions stay solo whatever they
+  say. The weekly review proposes at most one change, with its uptake evidence, and a weight changes only on the
+  operator's `Y`. A form preference: it authorizes nothing.
+- `attention-conflict`, `focus-half-life-days`, `inferred-focus-weight` — the operator's attention strategy (d-work
+  #705; `dyad/dmc/attention-strategy.jsonld`, play-book `dyad/playbooks/attention.md`): how the home orders what it shows
+  or proposes — what is owed first, then the operator's goals by horizon, then today's focus, then the existing urgency.
+  Each is read from the operator's own store first (`operator/settings.md` in the central repository, or
+  `preferences-corpus/ATTENTION.md`), then this table, then the record's default. A form preference: it authorizes
+  nothing.
+  - `attention-conflict`: `goals-first` — the template ships it, and an absent or other value reads it — compares owed,
+    then goal tier, then focus, then urgency, so a focus reorders only within one goal tier; `blend` sums the tier (2, 1,
+    0) and the focus weight, for an operator who wants the day to count for more.
+  - `focus-half-life-days` (1): a focus's weight halves over each; below 0.05 it counts as none.
+  - `inferred-focus-weight` (0.5): an inferred focus, the home's one-line reading of the day, against a stated one's 1.
+- `attention-mandate` — the standing disposition over attention work (Rule-3 Scope; Rule-2 Binding; d-work #707): `on`
+  opens a due `backlog` row of attention work (`dmc:attention-work`, its due condition `dmc:attention-due`) by
+  `dyad dwork state <id> open --mandate-preference attention-mandate`, with no intent or plan question. An authority
+  preference: its grant stands for the row's plan, so the description names that grant, `granted: d-work #<id> entry
+  <n>`, whose words the row's record copies (Rule-7 property 4). The row's Done is always asked, at the next weekly
+  review, with the others, as one batch, and counted `weekly <n>` in Coming meanwhile. `off`, the value this template
+  ships and the reading of an absent key, opens nothing.
+- `attention-ceiling` — how many rows may be in flight under `attention-mandate` at once (a tunable; default
+  `dyad/dmc/attention-due.jsonld`, 1).
+- `work-owner` — whose work this instance's attention is: an account or organization handle, with an optional note,
+  for example `<handle> (personal project)` (d-work #740). It selects the calendar binding the home reads, the central
+  repository's `calendar.<work-owner>` key, and is changed later by value alone, when the work moves to another owner.
+  `none`, the value this template ships and the reading of an absent key: the checkout's own binding, with no owner
+  key. A form preference: it authorizes nothing, and it names no calendar.
+- `calendar-question-minutes`, `calendar-window-min` — the attention calendar's tunables (d-work #740; default
+  `dyad/dmc/attention-calendar.jsonld`, 3 and 10): the minutes a question is taken to cost inside a window, and the
+  shortest marked stretch counted as a window.
+- `answer-quoting` — whether the home invites the **quoted answer** (Rule-3 Answer grammar; d-work #737): the operator
+  quotes the question it answers (`>` lines) above its `Y`, a friction that guards against an accidental `Y`. `on`: the
+  home invites the quoted form when it asks, on the question page's card and in one sentence of the reply that asks.
+  `off`, the value this template ships and the reading of an absent key: it invites nothing. Either way a quoted answer
+  is read as the answer it holds and checked against the questions asked and not yet answered, a mismatch warned and
+  asked back, and a bare answer stays valid. A form preference: it authorizes nothing.
+- `chief-of-staff-nickname` — the name the home goes by beside its title (d-work #748). The candidates are judged by
+  `dmc:cos-nickname`: a candidate that fails a filter (one word, not religious, not taken, no harmful legacy) is
+  excluded; of the rest, the one that ranks first on role fit, then signature fit, then a story without the failure the
+  role must avoid, is recommended, and the others are each an alternative. The record ranks and never sets: the value
+  is the operator's, set by a preferences-zone PR. `none`, the value this template ships and the reading of an absent
+  key: no nickname. A form preference: it authorizes nothing.
+- `agent-signature` — the closing line the agent signs its own outbound drafts with, which may carry the nickname
+  (d-work #748). `operator-signature` — the closing line a draft written for the operator ends with: a draft the
+  operator reads and sends, never one the agent sends. Under every value the agent signs only as itself and never as
+  the operator (Rule-2: the agent proposes, the operator disposes). `none`, the value this template ships for both and
+  the reading of an absent key: no signature line. Form preferences: they authorize nothing.
+- `calendar-mandate` — the standing disposition over the home's calendar writes (Rule-2 Binding; Rule-3 Scope; d-work
+  #749; the attention play-book's A7): `on` lets the home create, move and delete events with no attendees on the one
+  calendar binding marked `write`, each marked as the home's and reported in the next reply with its undo. An event
+  with attendees, an answer to an invitation, a change to an event the home did not make and a write to any other
+  calendar stay their own questions under every value. An authority preference: the instance's description names its
+  grant, `granted: d-work #<id>`. `off`, the value this template ships and the reading of an absent key: every
+  calendar write is its own question.

@@ -63,6 +63,15 @@ class TunableTests(unittest.TestCase):
             self.prefs(**{key: bad})
             self.assertEqual(dyadlib.tunable(key, self.d), dyadlib.tunable_default(key), f"{key}={bad}")
 
+    def test_a_weight_takes_zero_and_refuses_a_negative(self):
+        """#709: `0 or more` admits 0, which turns a term off, and refuses a negative value, which reads the default."""
+        allowed = "a number, 0 or more (a weight)"
+        self.assertEqual(dyadlib.tunable_value("0", 1.0, allowed), 0.0)
+        self.assertEqual(dyadlib.tunable_value("2.5", 1.0, allowed), 2.5)
+        self.assertIsNone(dyadlib.tunable_value("-1", 1.0, allowed))
+        self.prefs(**{"nbd-age-weight": "-3"})
+        self.assertEqual(dyadlib.tunable("nbd-age-weight", self.d), 0.5)
+
     def test_an_unknown_key_raises(self):
         with self.assertRaises(KeyError):
             dyadlib.tunable("no-such-tunable", self.d)

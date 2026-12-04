@@ -277,8 +277,39 @@ def report(root: Path, base: str = "HEAD", now: float | None = None) -> list[str
     out.extend(f"  {l}" for l in stale)
     out.append("releases:")
     out.extend(releases(root))
+    out.extend(goal_review(root))   # #705: the weekly goal review rides grooming (dyad/playbooks/attention.md)
+    out.extend(nbd_review(root))    # #709: the next-best uptake and its one tuning proposal ride it too
     out.append(f"last grooming: {last_grooming(root)}")
     return out
+
+
+def last_groomed(root: Path) -> datetime.datetime | None:
+    """The time of the last grooming's event, or None: the window the weekly reviews read."""
+    rb = dyadlib.load_module(dyadlib.PKG / "scripts" / "runbook.py", "runbook")
+    ev = rb.last_event(rb.events_path(root, RUNBOOK), STEP)
+    try:
+        return datetime.datetime.fromisoformat(ev["ts"].replace("Z", "+00:00")) if ev and ev.get("ts") else None
+    except ValueError:
+        return None
+
+
+def nbd_review(root: Path) -> list[str]:
+    """#709: the next-best uptake since the last grooming and at most one proposed weight change
+    (`board.uptake_review`); unreadable is one line, never a failed report."""
+    try:
+        return dyadlib.load_guard("agent", "board").uptake_review(root, last_groomed(root))
+    except Exception as e:
+        return [f"next-best uptake: not read ({type(e).__name__})"]
+
+
+def goal_review(root: Path) -> list[str]:
+    """#705: the `goals:` lines and the uptake count since the last grooming (`strategy.review_lines`); a store that
+    cannot be read is one line, never a failed report."""
+    since = last_groomed(root)
+    try:
+        return dyadlib.load_module(dyadlib.PKG / "scripts" / "strategy.py", "dyad_strategy").review_lines(root, since)
+    except Exception as e:
+        return [f"goals: not read ({type(e).__name__})"]
 
 
 def main(argv=None, root: Path | None = None) -> int:

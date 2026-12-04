@@ -94,9 +94,13 @@ ENTITY, CORPUS, TRANSACTION = "board", "agent", False
 NAME, OWNER = "board entry", "Rule-3"
 BOARD_REL = "d-work/board"
 COS = "_cos"
-FIELDS = ("holder", "cabinet", "phase", "owner", "waiting-on", "next", "since", "question", "promised", "note", "writer")   # #587: phase, note
+CARD_KEYS = ("what", "why", "how", "counter", "reconcile", "present", "gates")   # #706: a card's text and presentation
+FIELDS = ("holder", "cabinet", "phase", "owner", "waiting-on", "next", "since", "question", "promised", "note",
+          *CARD_KEYS, "writer")   # #587: phase, note; #706: the card keys, all optional
 COS_FIELDS = ("holder", "queue", "seats", "next", "since", "question", "promised", "release-plan", "audit-due",
-              "recommended", "read", "writer")   # #625: release-plan; #691: audit-due; #695: recommended; #697: read
+              "recommended", "read", "serves", "focus", "uptake", "writer")   # #625: release-plan; #691: audit-due;
+                                                                  # #695: recommended; #697: read; #705: serves, focus;
+                                                                  # #709: uptake
 REQUIRED = ("holder",)
 CABINET = re.compile(r"program(?:-[a-z0-9]+)*")      # #594: `program` or `program-<operator>`; never a seat's `-<hp>`,
                                                      # so an operator segment of eight hex is no cabinet (sessions.name_problems)
@@ -111,6 +115,7 @@ DROP, = CLI_FLAGS["set"].bare
 OUT, DECISIONS_OUT = CLI_FLAGS["draft"].value_flags   # #587 X7: the skeleton's file, never under the work tree; #648
 PROSE_SLOT = "TODO plan-departure: facts | outcome"   # #648: the draft's fixed slot for a prose ruling
 USAGE = ("usage: dyad board | dyad board set <id>|_cos[-<operator>] key=value… [--drop] | dyad board resume | dyad board phases | "
+         "dyad board cards [--full] [--html <file>] | "
          "dyad board advance <id> [<id>…] <event> --expect <phase>|none [key=value…] [--said-file <path>] [--mirror <branch>] | "
          "dyad board draft <id> [--out <file>] | dyad board groom")
 
@@ -328,6 +333,9 @@ def check_entry(name: str, text: str, states: dict[int, str], rows: dict | None 
         return [f"{where}: not `<id>.md` or `{COS}[-<operator>].md`"]
     fields, problems = parse(text)
     msgs = [f"{where}: {p}" for p in problems]
+    if dyadlib.load_guard("agent", "provenance").CALENDAR_ID.search(text):
+        msgs.append(f"{where}: holds a calendar id; the attention calendar's binding is never written to a tracked "
+                    f"file (#740)")
     allowed = keys_for(name)
     msgs += [f"{where}: unknown key {k!r} (keys: {', '.join(allowed)})" for k in fields if k not in allowed]
     msgs += [f"{where}: '{k}' missing" for k in REQUIRED if not fields.get(k)]
@@ -350,7 +358,29 @@ def check_entry(name: str, text: str, states: dict[int, str], rows: dict | None 
                         f"so Awaiting you counts nothing for it (#646)")
     if "phase" in fields and not is_cos(name):
         msgs += check_phased(name, fields, rows)
+    msgs += [f"{where}: {m}" for m in card_problems(fields, states)]
     return msgs
+
+
+PRESENT = re.compile(r"solo(?: \S.*)?")                 # #706: `present: solo [<reason>]`, the home's one value
+GATE = re.compile(r"#(\d+)(?::([a-z]+))?")               # #706: `gates: #<id>[:<kind>] …`
+
+
+def card_problems(fields: dict[str, str], states: dict[int, str]) -> list[str]:
+    """#706: the card keys' shape: `present` is `solo` with an optional reason; `gates` is a space list of
+    `#<id>[:<kind>]`, each id an existing row and each kind one dmc:disposition-request names."""
+    out = []
+    if "present" in fields and not PRESENT.fullmatch(fields["present"]):
+        out.append(f"'present' is not `solo [<reason>]` ({fields['present']!r}, #706)")
+    for tok in (fields.get("gates") or "").split():
+        m = GATE.fullmatch(tok)
+        if not m:
+            out.append(f"'gates' item {tok!r} is not `#<id>[:<kind>]` (#706)")
+        elif int(m.group(1)) not in states:
+            out.append(f"'gates' names #{m.group(1)}, which is no row (Rule-20: an unresolved reference, #706)")
+        elif m.group(2) and m.group(2) not in AWAITING_KINDS:
+            out.append(f"'gates' kind {m.group(2)!r} is none of {', '.join(AWAITING_KINDS)} (#706)")
+    return out
 
 
 def check_phased(name: str, f: dict[str, str], rows: dict | None) -> list[str]:
@@ -907,13 +937,431 @@ def awaiting_line(root: Path, got: list[tuple[str, dict[str, str]]] | None = Non
             parts.append(f"audit-due {n}")   # #691: the audit's due state, seen unasked (dmc:audit-trigger)
         if (n := sum(1 for f in foreign if f.get("kind") == "in-flight")):
             parts.append(f"in-flight {n}")   # #700: matters in flight in the operator's other systems
+        pres = presentation(root, got, cabinet, reader)   # #706: held back by a gating edge, or by the bound
+        for o in ("gated", "deferred", "weekly"):   # #707: weekly, an attention Done held for the weekly review
+            if (n := sum(1 for t in pres if t["outcome"] == ("defer" if o == "deferred" else o))):
+                parts.append(f"{o} {n}" + (next_window_part(pres) if o == "deferred" else ""))
         tail += f" Coming: {', '.join(parts)}." if parts else ""
     if (dyadlib.preference(RECOMMENDED_KEY, root) or RECOMMENDED_DEFAULT).strip() != "off":
         items, _ = recommended(root, got, cabinet, hygiene=hygiene, excluded=asked | {i for v in q.values() for i in v},
                                audit_in_coming=coming)
-        if (rec := recommended_part(items, L)):
+        cos = dict(got).get(cos_name(cabinet or SOLO), {})
+        gmap = serves_of(root, cos) if cos.get("serves") else {}
+        if (rec := recommended_part(items, L, gmap.get)):
             tail += f" Recommended for next: {rec}."
+    if groups and (dyadlib.preference(QUESTION_PAGE_KEY, root) or QUESTION_PAGE_DEFAULT).strip() != "on":
+        tail += f" {DETAILS}"   # #706: no page published, so the cards are read on request
     return line + tail
+
+
+# ---- the next-best disposition, PR 1 (d-work #706; dyad/dmc/next-best-disposition.jsonld): rules filter, judgement
+# orders. A question is eligible only when every predecessor on a gating edge is answered; each eligible one is asked
+# alone, in a batch of its kind, or later. It orders and times questions and authorizes nothing (Rule-2).
+NBD_OUTCOMES = ("solo", "batch", "defer", "weekly", "gated", "elsewhere")   # the order listed in; re-present is dmc:re-present's
+WEEKLY_KEY = "attention-mandate"                          # #707: a Done of a row this mandate opened waits for the weekly review
+WEEKLY_ENTRY = re.compile(r"\bY plan \(mandate preference attention-mandate\)")
+NBD_FLOOR = ("destructive", "release")                   # the core floor: always solo, whatever a setting says
+READY_KIND = {"intent-ready": "intent", "plan-ready": "plan", "done-ready": "done"}
+QUESTION_PAGE_KEY, QUESTION_PAGE_DEFAULT = "question-page", "off"   # a form preference; the template ships `off`
+DETAILS = "details: dyad board cards"
+STEP_GATE = re.compile(r"#(\d+)'s (intent|plan|done)\b")  # a `step:` naming another row's question; "PR lands" never gates
+EVIDENCE_SHA = re.compile(r"\b[0-9a-f]{64}\b")
+
+
+def gate_edges(rid: int, f: dict[str, str], rows: dict, plans: Path) -> list[tuple[int, str | None]]:
+    """The gating predecessors of row `rid`'s questions, from records alone: its entry's `gates`, and its plan's
+    `order: required` `step:` lines naming another row's question (`#<id>'s plan`). A row's plain `refs` and a
+    landing order ("after #<id>'s PR lands") never gate (dmc:next-best-disposition, C5)."""
+    out = [(int(m.group(1)), m.group(2)) for t in (f.get("gates") or "").split() if (m := GATE.fullmatch(t))]
+    pf = plans / f"{rid}.md"
+    if pf.is_file():
+        text = pf.read_text(errors="ignore")
+        if re.search(r"(?m)^\s*(?:order:|Order:)\s*`?order: required|^\s*order: required", text):
+            for line in text.splitlines():
+                if re.match(r"\s*-?\s*step:", line):
+                    out += [(int(i), k) for i, k in STEP_GATE.findall(line) if int(i) != rid]
+    return out
+
+
+def answered(pred: int, kind: str | None, rows: dict, entries: dict) -> bool:
+    """Whether the predecessor's question is answered: a terminal row always; for `intent`, `plan` or `done` its row
+    holding that `Y`; otherwise its entry asking no question (of `kind`, when one is named)."""
+    r = rows.get(pred)
+    if r is None or r.state in dyadlib.TERMINAL_STATES:
+        return True
+    if kind in ("intent", "plan", "done"):
+        return re.search(rf"\bY {kind}\b", r.disposed or "") is not None
+    k = asked_kind(entries.get(pred, {}))
+    return k is None or (kind is not None and k != kind)
+
+
+def parent_gate(rid: int, rows: dict) -> list[int]:
+    """The parent-Done gate (Rule-3 Ledger; dmc:parent-askable): the children of `rid` that hold its Done back."""
+    kids = [r for r in rows.values() if re.search(rf"\bparent #{rid}\b", r.refs or "")]
+    rg = rows_guard()
+    if rg.parent_askable([(k.state, bool(re.search(r"\bY done\b", k.disposed or ""))) for k in kids]) == "askable":
+        return []
+    return [k.id for k in kids if k.state in ("open", "planned") and not re.search(r"\bY done\b", k.disposed or "")]
+
+
+def binding_size(kind: str, q: str, ids: list[int], entries: dict, rows: dict) -> int:
+    """A Done's binding size: the PRs it merges plus the rows it accretes or retires (solo-binding-min's measure)."""
+    if kind != "done":
+        return 0
+    if q:
+        return (len(set(merges_of(q))) + len(accreted_in(q))
+                + sum(len(re.findall(r"#\d+", m)) for m in re.findall(r"retires ([^,)]*(?:, #[^,)]*)*)", q)))
+    return sum(len(pr_list(sub_of(entries, i))) + len(accreted_of(i, rows)) + len(retires_of(sub_of(entries, i)))
+               for i in ids)
+
+
+VERIFY_KIND = ("done", "merge")       # (c)'s verification input: the operator checks these against the output (#709)
+UPTAKE_KEEP = 200                      # uptake lines kept on the cross-row entry, newest last (#709)
+UPTAKE_MIN = 5                         # misses of one pattern before the weekly review proposes a weight change (#709)
+UPTAKE_LINE = re.compile(r"^(?P<at>\d{4}-\d{2}-\d{2}T\S+) answered (?P<a>#\d+(?:,#\d+)*) (?P<akind>[a-z]+) (?P<tier>solo|batch) "
+                         r"crit=(?P<acrit>\d+) age=(?P<aage>\d+(?:\.\d+)?) next (?P<n>#\d+(?:,#\d+)*) (?P<nkind>[a-z]+) "
+                         r"crit=(?P<ncrit>\d+) age=(?P<nage>\d+(?:\.\d+)?)$")
+
+
+def strategy():
+    """#705's strategy module, loaded at use (it loads this guard back, so never at import)."""
+    return dyadlib.load_module(dyadlib.PKG / "scripts" / "strategy.py", "dyad_strategy")
+
+
+def criticality(it: dict, entries: dict, rows: dict) -> int:
+    """(c)'s inputs code can see (#709): the binding size, one for a question the operator verifies against the output
+    (a Done, a merge), and one for an entry the home marked `present: solo` (novelty, coupling, which only it sees).
+    Irreversibility and reaching the world are the floor's, which keeps them solo whatever the order says."""
+    marked = any(entries.get(i, {}).get("present") for i in it["ids"])
+    return binding_size(it["kind"], it["question"], it["ids"], entries, rows) + (it["kind"] in VERIFY_KIND) + marked
+
+
+def age_days(since: str, now) -> float:
+    """Days since `since` (ISO), 0 for a question not yet asked or a time that does not parse."""
+    import datetime
+    try:
+        at = datetime.datetime.fromisoformat((since or "").replace("Z", "+00:00"))
+    except ValueError:
+        return 0.0
+    return max((now - at).total_seconds() / 86400, 0.0) if at.tzinfo else 0.0
+
+
+def nbd_order(root: Path, items: list[dict], rows: dict, entries: dict, now=None) -> list[dict]:
+    """dmc:next-best-disposition, PR 2 (#709): `items` in the order inside one outcome — #705's attention order first
+    (`strategy.order`: owed, goal tier, focus; consumed, never restated), then the operator's weighted score,
+    `nbd-criticality-weight` × criticality + `nbd-age-weight` × days waited, highest first (so an old question rises
+    and none starves, U13), then the time asked, then the row id. Each item gains `crit`, `age` and `score`. The
+    weights are the operator's (`strategy.settings`: the central store's settings.md, then the preferences, then the
+    record); no weight changes an outcome, so the floor holds whatever they say (U10)."""
+    import datetime
+    if not items:
+        return items
+    now = now or datetime.datetime.now(datetime.UTC)
+    st_mod = strategy()
+    st = st_mod.read(root)
+    s = st_mod.settings(root, st)
+    cos = st_mod.cos_entry(root)[1]
+    grounds, _ = st_mod.serves(root, cos, rows) if cos.get("serves") else ({}, [])
+    ids = sorted({i for it in items for i in it["ids"]})
+    cands = [{"id": i, "title": rows[i].title if i in rows else "", "cls": "", "urgency": 0} for i in ids]
+    key = {c["id"]: c["key"] for c in st_mod.order(cands, st.goals, grounds, st.focus, s, now)}
+    cw, aw = s["nbd-criticality-weight"], s["nbd-age-weight"]
+    for it in items:
+        it["crit"] = criticality(it, entries, rows)
+        it["age"] = round(age_days(it.get("since", ""), now), 2)
+        it["score"] = cw * it["crit"] + aw * it["age"]
+    return sorted(items, key=lambda t: (min(key[i] for i in t["ids"]), -t["score"], t.get("since") or "~", t["ids"][0]))
+
+
+def uptake_line(root: Path, ids, sender: str, now=None) -> tuple[Path, str] | None:
+    """#709: before an answer is recorded, the one `uptake:` line it adds to the answering cabinet's cross-row entry —
+    `<ISO> answered #a <kind> <tier> crit=<c> age=<d> next #b <kind> crit=<c> age=<d>`, the question answered beside
+    the next-best presented at that moment: references and numbers, never a question's text. None when the cabinet
+    keeps no cross-row file, or the answered question is not among those presented here (asked elsewhere, gated)."""
+    import datetime
+    now = now or datetime.datetime.now(datetime.UTC)
+    cab = cabinet_of(sender, root) or SOLO
+    cpath = dyadlib.instance(root) / BOARD_REL / f"{cos_name(cab)}.md"
+    if not cpath.is_file():
+        return None
+    items = presentation(root, load(root), cab, sender, now)
+    nb = next_best(items)
+    hit = next((it for it in items if sorted(it["ids"]) == sorted(ids) and it["asked"]
+                and it["outcome"] in ("solo", "batch")), None)
+    if nb is None or hit is None:
+        return None
+    ref = lambda it: ",".join(f"#{i}" for i in sorted(it["ids"]))
+    at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    return cpath, (f"{at} answered {ref(hit)} {hit['kind']} {hit['outcome']} crit={hit['crit']} age={hit['age']:g} "
+                   f"next {ref(nb)} {nb['kind']} crit={nb['crit']} age={nb['age']:g}")
+
+
+def uptake_review(root: Path, since=None, weights: dict | None = None) -> list[str]:
+    """#709, the weekly review (riding grooming, `dyad/playbooks/backlog-groom.md`): the next-best uptake since `since`
+    from the home's `uptake:` lines — how often the operator answered the question presented first, by kind and tier —
+    and at most one proposed weight change, with its evidence: where at least UPTAKE_MIN misses show one pattern (an
+    older question answered before the next-best, or a more critical one), the weight that would have put it first,
+    doubled. A proposal only (U11, U12): it writes nothing, and a weight changes only on the operator's `Y`."""
+    import datetime
+    st_mod = strategy()
+    cos = st_mod.cos_entry(root)[1]
+    w = weights or st_mod.settings(root, st_mod.read(root))
+    got = []
+    for line in (l.strip() for l in (cos.get("uptake") or "").splitlines()):
+        m = UPTAKE_LINE.match(line)
+        if not m:
+            continue
+        try:
+            at = datetime.datetime.fromisoformat(m["at"].replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if since is None or at >= since:
+            got.append(m)
+    if not got:
+        return ["next-best uptake: no answer recorded since the last review"]
+    hit = lambda m: m["a"] == m["n"]
+    by: dict[str, list] = {}
+    for m in got:
+        by.setdefault(f"{m['akind']} {m['tier']}", []).append(m)
+    parts = ", ".join(f"{k} {sum(map(hit, v))}/{len(v)}" for k, v in sorted(by.items()))
+    out = [f"next-best uptake: {sum(map(hit, got))} of {len(got)} answers took the question presented first ({parts})"]
+    misses = [m for m in got if not hit(m)]
+    older = sum(1 for m in misses if float(m["aage"]) > float(m["nage"]) and int(m["acrit"]) <= int(m["ncrit"]))
+    sharper = sum(1 for m in misses if int(m["acrit"]) > int(m["ncrit"]))
+    key, n, why = (("nbd-age-weight", older, "an older question") if older >= sharper
+                   else ("nbd-criticality-weight", sharper, "a more critical question"))
+    if n >= UPTAKE_MIN:
+        cur = w[key]
+        new = cur * 2 if cur > 0 else 1.0
+        out.append(f"next-best tuning: propose {key} {cur:g} -> {new:g} (in {n} of {len(misses)} misses {why} was answered "
+                   f"before the next-best); a proposal only: the weight changes on your Y, in your settings.md or by a "
+                   f"preferences-zone PR")
+    else:
+        out.append(f"next-best tuning: no change proposed ({len(misses)} misses, none of one pattern {UPTAKE_MIN} times)")
+    return out
+
+
+def next_best(items: list[dict]) -> dict | None:
+    """The question presented first: the first asked item the reader can answer here (solo, then batch)."""
+    return next((it for it in items if it["asked"] and it["outcome"] in ("solo", "batch")), None)
+
+
+def presentation(root: Path, got: list[tuple[str, dict[str, str]]] | None = None,
+                 cabinet: str | None = None, reader: str | None = None, now=None) -> list[dict]:
+    """dmc:next-best-disposition, PR 1: every question asked and not answered, and every one ready to ask, with its
+    outcome — `elsewhere` (asked in another dyad unit's chat than `reader`'s, #670: counted there, never presented,
+    batched, deferred or carded here, and counting toward no outcome; a solo's question is presented through the home),
+    `weekly` (#707: a Done of a row opened under `attention-mandate: on`, held for the weekly review's one batch and
+    counted `weekly <n>` in Coming; never a destructive or release question, which the floor keeps solo),
+    `gated` (a gating predecessor unanswered: held back, recorded, never refused), `solo` (the floor
+    destructive and release, a Done at `solo-binding-min`, an entry marked `present: solo`), `batch`, or `defer` (a
+    ready question while a solo is outstanding or ready, or whose kind would pass `open-kinds-max`). Each item:
+    {outcome, kind, ids, question, holder, asked, gates, reason, crit, age, score}. Within an outcome, asked first, then
+    ready, each in `nbd_order`'s weighted order (#709), which also decides which ready question a bound defers."""
+    got = load(root) if got is None else got
+    rows = {r.id: r for r in dyadlib.read_rows(root)}
+    entries = {int(n): f for n, f in got if n.isdigit()}
+    plans = dyadlib.instance(root) / "d-work" / "plans"
+    bound = int(dyadlib.tunable("open-kinds-max", root))
+    solo_min = int(dyadlib.tunable("solo-binding-min", root))
+    items = []
+    for kind, q, ids, holder in awaiting(root, got, cabinet):
+        since = min((entries.get(i, {}).get("since", "") for i in ids), default="")
+        items.append({"kind": kind, "ids": ids, "question": q, "holder": holder, "asked": True, "since": since})
+    asked_ids = {i for it in items for i in it["ids"]}
+    q = derived_queue(root, got, cabinet)
+    if (dyadlib.preference("intent-reading", root) or "").strip() == "on":
+        q = {"intent-ready": intent_ready(root, got), **q}
+    for name, ids in q.items():
+        for i in ids:
+            if i not in asked_ids:
+                items.append({"kind": READY_KIND[name], "ids": [i], "question": "", "holder": "", "asked": False,
+                              "since": ""})
+    reader = os.environ.get("DYAD_SESSION") if reader is None else reader
+    weekly_on = (dyadlib.preference(WEEKLY_KEY, root) or "off").strip() == "on"
+    for it in items:
+        if it["asked"] and (where := answered_in(it["holder"], reader, root)):
+            it["gates"], it["outcome"], it["reason"], it["where"] = [], "elsewhere", f"asked in {where}", where
+            continue
+        gates = []
+        for i in it["ids"]:
+            gates += [(p, k) for p, k in gate_edges(i, entries.get(i, {}), rows, plans) if not answered(p, k, rows, entries)]
+            if it["kind"] == "done":
+                gates += [(c, None) for c in parent_gate(i, rows)]
+        it["gates"] = gates
+        present = next((entries.get(i, {}).get("present", "") for i in it["ids"] if entries.get(i, {}).get("present")), "")
+        if gates:
+            it["outcome"], it["reason"] = "gated", "waits on " + ", ".join(f"#{p}" + (f" {k}" if k else "") for p, k in gates)
+        elif it["kind"] in NBD_FLOOR:
+            it["outcome"], it["reason"] = "solo", f"{it['kind']} is always asked alone (the core floor)"
+        elif weekly_on and it["kind"] == "done" and all(
+                WEEKLY_ENTRY.search(rows[i].disposed or "") for i in it["ids"] if i in rows) and \
+                all(i in rows for i in it["ids"]):
+            it["outcome"], it["reason"] = "weekly", "attention work under attention-mandate: asked at the weekly review"
+        elif it["kind"] == "done" and binding_size("done", it["question"], it["ids"], entries, rows) >= solo_min:
+            it["outcome"], it["reason"] = "solo", f"binds at least solo-binding-min ({solo_min})"
+        elif present:
+            it["outcome"], it["reason"] = "solo", present.partition(" ")[2] or "marked present: solo"
+        else:
+            it["outcome"], it["reason"] = "batch", ""
+    here = [it for it in items if it["outcome"] not in ("elsewhere", "weekly")]
+    weekly = [it for it in items if it["outcome"] == "weekly"]
+    elsewhere = [it for it in items if it["outcome"] == "elsewhere"]
+    asked = nbd_order(root, [it for it in here if it["asked"]], rows, entries, now)
+    ready = nbd_order(root, [it for it in here if not it["asked"]], rows, entries, now)
+    any_solo = any(it["outcome"] == "solo" for it in here)
+    kinds = {it["kind"] for it in asked if it["outcome"] != "gated"}
+    for it in ready:
+        if it["outcome"] in ("gated", "solo"):
+            continue
+        if any_solo:
+            it["outcome"], it["reason"] = "defer", "a solo question is outstanding"
+        elif it["kind"] in kinds:
+            continue
+        elif len(kinds) < bound:
+            kinds.add(it["kind"])
+        else:
+            it["outcome"], it["reason"] = "defer", f"{len(kinds)} kinds outstanding (open-kinds-max {bound})"
+    hold_for_windows(root, [it for it in ready if it["outcome"] in ("batch", "solo")], now)
+    out = asked + ready + weekly + elsewhere
+    return sorted(out, key=lambda t: NBD_OUTCOMES.index(t["outcome"]))
+
+
+def hold_for_windows(root: Path, ready: list[dict], now=None) -> None:
+    """#740, dmc:attention-calendar (scripts/strategy.py): of the questions ready to present, in order, those the
+    operator's attention windows hold become `defer`, each carrying `next_window` (the next window's start, or None).
+    An owed question — the core floor's destructive or release kind — is never held; with no window list, or one past
+    its horizon, nothing is. It decides when, never what: the order is already given."""
+    if not ready:
+        return
+    st = dyadlib.load_module(dyadlib.PKG / "scripts" / "strategy.py", "dyad_strategy")
+    w = st.read_windows(root)
+    if w is None:
+        return
+    minutes, window_min = st.calendar_settings(root)
+    now = now or __import__("datetime").datetime.now(__import__("datetime").UTC)
+    for it in ready:
+        it["owed"] = it["kind"] in NBD_FLOOR
+    for it, (outcome, start) in zip(ready, st.calendar_outcomes(ready, w, now, minutes, window_min)):
+        if outcome == "next-window":
+            it["outcome"], it["next_window"] = "defer", start
+            it["reason"] = "held for the next window" + (f" {st.at_label(start)}" if start else ", none before the horizon")
+
+
+def next_window_part(pres: list[dict]) -> str:
+    """` (next window Tue 14:00)` when the calendar holds a deferred question: the earliest start among them, computed
+    at render from the private store and never written to the board or any tracked file (#740)."""
+    held = [t for t in pres if t["outcome"] == "defer" and "next_window" in t]
+    if not held:
+        return ""
+    starts = [t["next_window"] for t in held if t["next_window"] is not None]
+    if not starts:
+        return " (no window before the horizon)"
+    return f" (next window {min(starts).strftime('%a %H:%M')})"
+
+
+def card_lines(root: Path, it: dict, rows: dict, entries: dict, reader: str | None, full: bool) -> list[str]:
+    """One card, from the board alone: the exact `Y/N` line, the unit whose chat holds it, WHAT, WHY and HOW, the counter
+    and reconciliation, and pointers (row, plan, PR and head, evidence sha256). A missing field prints `(see plan)` with
+    the path, never invented text; no card holds full evidence."""
+    on = dyadlib.slugs_on(root)
+    labels = " ".join(dyadlib.row_label(i, rows, on) for i in it["ids"])
+    where = answered_in(it["holder"], reader, root) if it["asked"] else None
+    head = f"[{it['outcome']}] {it['kind']} {labels}" + (f" — in {where}" if where else "") + \
+        (f" — {it['reason']}" if it.get("reason") else "")
+    yn = (it["question"].strip().splitlines() or [""])[-1] if it["question"] else "(not yet asked)"
+    if not full:
+        return [head, f"  {yn}"]
+    inst = dyadlib.instance(root).relative_to(root).as_posix() if dyadlib.instance(root).is_relative_to(root) else "agent-corpus"
+    rid = it["ids"][0]
+    f = entries.get(rid, {})
+    plan = f"{inst}/d-work/plans/{rid}.md"
+    miss = f"(see plan) {plan}"
+    out = [head, f"  {yn}"]
+    for k in ("what", "why", "how", "counter", "reconcile"):
+        out.append(f"  {k}: {f.get(k) or miss}")
+    if it["gates"]:
+        out.append("  gated by: " + ", ".join(f"#{p}" + (f" {k}" if k else "") for p, k in it["gates"]))
+    sub = sub_of(entries, rid)
+    prs = ", ".join(f"PR #{n} at {h[:12]}" for n, h in pr_list(sub))
+    ev = first(sub, "evidence") if sub.get("evidence") else next(iter(EVIDENCE_SHA.findall(f.get("promised", ""))), "")
+    out.append(f"  pointers: {inst}/d-work/rows/{rid}.md, {plan}" + (f", {prs}" if prs else "")
+               + (f", evidence {ev}" if ev else ""))
+    return out
+
+
+def cards(root: Path, full: bool = False, reader: str | None = None) -> list[str]:
+    """`dyad board cards [--full]`: one card per outstanding or ready question, in the presentation's order (solo, batch,
+    deferred, gated) — a question another dyad unit's chat holds gets no card, only a line naming that unit — headed by the board commit it was rendered from and its time; other systems' questions from the
+    attention ledger (#700) listed by reference only. Read-only."""
+    got = load(root)
+    rows = {r.id: r for r in dyadlib.read_rows(root)}
+    entries = {int(n): f for n, f in got if n.isdigit()}
+    reader = os.environ.get("DYAD_SESSION") if reader is None else reader
+    bdir = (dyadlib.instance(root) / "d-work" / "board")
+    at = _git_out(root, "log", "-1", "--format=%h %cI", "--", str(bdir)) or "uncommitted"
+    every = presentation(root, got, viewer_cabinet(root), reader)
+    items = [t for t in every if t["outcome"] != "elsewhere"]   # #706 N10: carded only in its own unit's chat
+    counts = ", ".join(f"{n} {o}" for o in NBD_OUTCOMES if (n := sum(1 for t in items if t["outcome"] == o)))
+    out = [f"cards: {len(items)} question(s){' — ' + counts if counts else ''}; board at {at.strip()}"]
+    for it in items:
+        out += card_lines(root, it, rows, entries, reader, full)
+    for w in sorted({t["where"] for t in every if t["outcome"] == "elsewhere"}):
+        n = sum(1 for t in every if t.get("where") == w)
+        out.append(f"[elsewhere] {n} question(s) asked in {w} (answer it there)")
+    for f in attention_open(root):
+        if f.get("kind") == "asked":
+            out.append(f"[ref] {f.get('what', '')} {f.get('system', '')}/{f.get('unit', '')} #{f.get('row', '')}"
+                       f" (another system's; read it there)")
+    return out
+
+
+def cards_html(lines: list[str]) -> str:
+    """The question page: the cards as one self-contained page (the home publishes it, under `question-page: on`)."""
+    import html as _html
+    body, card = [], []
+    for l in lines[1:]:
+        if not l.startswith(" ") and card:
+            body.append("<section><pre>" + _html.escape("\n".join(card)) + "</pre></section>"); card = []
+        card.append(l)
+    if card:
+        body.append("<section><pre>" + _html.escape("\n".join(card)) + "</pre></section>")
+    return ("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\">"
+            "<title>Outstanding questions</title><style>:root{--bg:#fff;--fg:#111;--line:#ccc}"
+            "@media (prefers-color-scheme: dark){:root{--bg:#111;--fg:#eee;--line:#444}}"
+            "body{background:var(--bg);color:var(--fg);font:14px/1.4 system-ui;margin:0 auto;max-width:60rem;padding:16px}"
+            "pre{white-space:pre-wrap;word-break:break-word}section{border-top:1px solid var(--line)}</style></head><body>"
+            f"<h1>Outstanding questions</h1><p>{_html.escape(lines[0])}</p>" + "".join(body) + "</body></html>\n")
+
+
+def inside_repo(path: Path) -> bool:
+    """Whether `path`'s directory lies inside any git work tree (the page is written outside every repository)."""
+    d = path.resolve().parent
+    while not d.exists():
+        d = d.parent
+    r = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], cwd=d, capture_output=True, text=True,
+                       env=dyadlib.git_env())
+    return r.returncode == 0 and r.stdout.strip() == "true"
+
+
+def cmd_cards(a: list[str], repo: Path) -> int:
+    full, html_out, rest = "--full" in a, None, [x for x in a if x != "--full"]
+    if rest[:1] == ["--html"] and len(rest) == 2:
+        html_out = Path(rest[1])
+    elif rest:
+        print(dyadlib.cli_usage(("board", "cards")), file=sys.stderr)
+        return 1
+    if html_out is not None and inside_repo(html_out):
+        print(f"refused: {html_out} lies inside a git work tree; the question page is written outside every repository "
+              f"(#706 V5)", file=sys.stderr)
+        return 1
+    lines = cards(repo, full=full or html_out is not None)
+    if html_out is not None:
+        html_out.write_text(cards_html(lines))
+        print(f"wrote {html_out} ({len(lines)} lines)")
+        return 0
+    print("\n".join(lines))
+    return 0
 
 
 def attention_open(root: Path) -> list[dict[str, str]]:
@@ -1007,6 +1455,8 @@ def recommended(root: Path, got: list[tuple[str, dict[str, str]]] | None = None,
             warns.append(f"recommended: hardening #{rid} reads starting: hardening-mandate is on, so it opens unasked")
             continue
         out[m["kind"]].append(rid)
+    for kind, ids in attention_order(root, out, cos, rows, warns).items():
+        out[kind] = ids
     cap = int(dyadlib.tunable("promotion-ceiling", root))
     if len(out["promote"]) > cap:
         warns.append(f"recommended: promote capped at promotion-ceiling {cap}; left out "
@@ -1015,13 +1465,57 @@ def recommended(root: Path, got: list[tuple[str, dict[str, str]]] | None = None,
     return out, warns
 
 
-def recommended_part(items: dict[str, list[int | None]], label=lambda i: f"#{i}") -> str:
-    """`<n> <kind> (<refs>), …` in RECOMMENDED_KINDS order, each kind only when non-zero, refs only for row kinds."""
+def attention_order(root: Path, items: dict[str, list[int | None]], cos: dict[str, str], rows: dict,
+                    warns: list[str]) -> dict[str, list[int]]:
+    """#705, dmc:attention-strategy: the `hardening` and `promote` items in the operator's attention order — owed (P1,
+    P2) first, then goal alignment by the home's `serves:` lines, then today's focus, then the recorded promotion class
+    — each list reordered and never filtered; a stale or unread `serves:` line is dropped with a warning. With no
+    goals and no focus the order is unchanged."""
+    st_mod = dyadlib.load_module(dyadlib.PKG / "scripts" / "strategy.py", "dyad_strategy")
+    try:
+        st = st_mod.read(root)
+        settings = st_mod.settings(root, st)
+        grounds, w = st_mod.serves(root, cos, rows)
+    except Exception as e:                               # a read for the home: unreadable is a warning, never a crash
+        warns.append(f"recommended: attention order not read ({type(e).__name__})")
+        return {}
+    warns.extend(f"recommended: {x}" for x in w)
+    cls = {}
+    for line in (l.strip() for l in (cos.get("recommended") or "").splitlines()):
+        m = RECOMMENDED_LINE.match(line)
+        if m:
+            cls[int(m["id"])] = m["outcome"]
+    now = datetime.datetime.now(datetime.timezone.utc)
+    out = {}
+    for kind in INFERRED_KINDS:
+        ids = [i for i in items.get(kind) or [] if i is not None]
+        cands = [{"id": i, "title": rows[i].title if i in rows else "", "cls": cls.get(i, kind),
+                  "urgency": (int(cls[i][1]) if re.fullmatch(r"P[1-6]", cls.get(i, "")) else 0) * 100 + n}
+                 for n, i in enumerate(ids)]
+        out[kind] = [c["id"] for c in st_mod.order(cands, st.goals, grounds, st.focus, settings, now)]
+    return out
+
+
+def serves_of(root: Path, cos: dict[str, str]) -> dict[int, str | None]:
+    """#705: {row: goal id or None} from the home's current `serves:` lines, for the closing line; stale ones dropped."""
+    try:
+        st_mod = dyadlib.load_module(dyadlib.PKG / "scripts" / "strategy.py", "dyad_strategy")
+        goals = {g.id for g in st_mod.read(root).goals if g.status == "active"}
+        got, _ = st_mod.serves(root, cos, {r.id: r for r in dyadlib.read_rows(root)})
+    except Exception:
+        return {}
+    return {i: g if g in goals else None for i, g in got.items()}
+
+
+def recommended_part(items: dict[str, list[int | None]], label=lambda i: f"#{i}",
+                     goal=lambda i: None) -> str:
+    """`<n> <kind> (<refs>), …` in RECOMMENDED_KINDS order, each kind only when non-zero, refs only for row kinds; a
+    row item names the goal it serves, `#<id> G<n>` (#705), an item serving none its id alone."""
     parts = []
     for kind in RECOMMENDED_KINDS:
         got = items.get(kind) or []
         if got:
-            refs = " ".join(label(i) for i in got if i is not None)
+            refs = " ".join(label(i) + (f" {g}" if (g := goal(i)) else "") for i in got if i is not None)
             parts.append(f"{len(got)} {kind}" + (f" ({refs})" if refs else ""))
     return ", ".join(parts)
 
@@ -1176,6 +1670,8 @@ def resume_lines(root: Path) -> list[str]:
     out = [f"resume: this session {seat} (writer {me}); the board's holder {cos.get('holder') or '?'}, "
            f"last written by {cos.get('writer') or '?'}",
            f"inbox {seat}: {v['unread']} unread — `dyad inbox read` before any other act"]
+    if (w := sessions().attention_warning(root, os.environ.get("DYAD_SESSION"))):   # #703: the home owes the log
+        out.append(w)
     def block(title, f, keys):
         out.append(title)
         for k in keys:
@@ -2048,6 +2544,7 @@ def advance_builder(ids, event: str, pairs: dict[str, str], expect: str | None, 
                 entries[rid] = {**entries[rid], "phase": phase_render(phase_of(entries[rid]["phase"])[0], sub)}
         if event == "answered-Y" and aexp == "done-asked" and not recorded and len(ids) > 1:
             entries.update(batch_union(ids, entries))     # a Done batch with PRs: every row waits on the whole union
+        uptake = (uptake_line(wt, ids, sender) if event in MULTI_ID_EVENTS[1:] and not (recorded or automaton) else None)
         now = now_iso()
         bare = event == "answered-N" and exp == "intent-asked" and bare_n(words({"--said-file": said_abs}, "said") if said_abs else "")
         results = {rid: transition(rid, entries[rid], rows[rid], event, pairs, sender, now, recorded, qtext, automaton, bare)
@@ -2077,6 +2574,12 @@ def advance_builder(ids, event: str, pairs: dict[str, str], expect: str | None, 
                 if text != old_text[rid]:
                     p.parent.mkdir(parents=True, exist_ok=True); p.write_text(text); changed.append(rid)
             paths.append(p.relative_to(wt).as_posix())
+        if uptake is not None:                            # #709: the uptake reference rides the answer's own commit
+            cpath, line = uptake
+            cos_now = parse_entry(cpath.read_text(errors="replace"))[0]
+            kept = [l for l in (cos_now.get("uptake") or "").splitlines() if l.strip()][-(UPTAKE_KEEP - 1):]
+            text = render({**cos_now, "uptake": "\n".join(kept + [line]), "writer": me}, COS_FIELDS)
+            cpath.write_text(text); changed.append(cpath.stem)
         for rid in ids:
             target, new = results[rid]
             plan_text = (wt / inst / "d-work" / "plans" / f"{rid}.md")
@@ -2131,6 +2634,22 @@ def advance_subject(ids, event: str, frm: str, to: str, parts: str = "") -> str:
     return dyadlib.load_guard("agent", "prs").CITE.sub(r"#\1", s)
 
 
+def quote_warnings(repo: Path, ids, said: Path) -> list[str]:
+    """#737: a quoted answer checked against the questions outstanding on the named entries (`question` of an entry in a
+    `*-asked` phase), from the caller's checkout; warnings only, acting on nothing (`dyadlib.quote_problems`)."""
+    try:
+        text = said.read_text(encoding="utf-8")
+    except OSError:
+        return []                                       # the verb refuses an unreadable file in its own words
+    asked = []
+    for i in ids:
+        p = dyadlib.instance(repo) / "d-work" / "board" / f"{i}.md"
+        f = parse(p.read_text(errors="replace"))[0] if p.is_file() else {}
+        if (phase_name(f) or "").endswith("-asked") and f.get("question"):
+            asked.append(f["question"])
+    return dyadlib.quote_problems(text, asked)
+
+
 def cmd_advance(a: list[str], repo: Path, value_flags, dwork_args, words) -> int:
     """`dyad board advance`: exit 0 landed, 1 refused (one `refused: …` line, nothing landed), 2 usage."""
     L = land_mod()
@@ -2143,6 +2662,9 @@ def cmd_advance(a: list[str], repo: Path, value_flags, dwork_args, words) -> int
         sender = os.environ.get("DYAD_SESSION") or ""
         if not inbox().SEAT.fullmatch(sender):
             raise Refused("DYAD_SESSION names no seat: an event is fired from a seat (#587)")
+        if event in ("answered-Y", "answered-N") and said:
+            for line in quote_warnings(repo, ids, Path(said)):
+                print(line, file=sys.stderr)
         landed, ran = [], []
         build = advance_builder(ids, event, pairs, expect, said, inst, repo, value_flags, dwork_args, words, sender,
                                 landed=landed, ran=ran, decisions_abs=decisions)
@@ -2464,6 +2986,8 @@ def cli(a: list[str], repo: Path | None = None) -> int:
         print(__doc__); return 0
     if a and a[0] == "set":
         return cmd_set(a[1:], repo)
+    if a and a[0] == "cards":
+        return cmd_cards(a[1:], repo)
     if a and a[0] == "resume" and len(a) == 1:
         print("\n".join(resume_lines(repo))); return 0
     if a == ["phases"]:

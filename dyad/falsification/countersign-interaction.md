@@ -3,7 +3,7 @@
 > Moved from `crafts/countersign/falsification/interaction.md` (the craft's last authored tree, commit `346a9a2`, 0.3.0) by #369 C3 (d-work #381); the craft's relative paths are re-pointed to the core's, nothing else is changed. The `ledger #N` citations are dyad-system's own history.
 
 **Claim (Operator's, provenance #152 entry 4):** a single interaction model across explicit, implicit and
-automatic can be adopted consistently by dyad-system, dsys-repo and countersign-system, refactoring as
+automatic can be adopted consistently by dyad-system, an earlier dyad system's repository and countersign-system, refactoring as
 necessary. The candidate is plan #152 revision 2 §1 (`agent-corpus/d-work/plans/152.md`), now
 `dyad/playbooks/countersign-model.md` Part II. R1–R7 are the plan's attacks, restated; R8–R12 were found while drafting the rule, the
 command adapters and the projector's I6 check.
@@ -15,7 +15,7 @@ command adapters and the projector's I6 check.
 | R3 | "Text with a disposal opens a new d-work" (dyad-system Rule-3) conflicts with `amend`. | **Survives as a gap, scheduled** | Today amend happens de facto — #145, #148 and #149 were `N` with text, re-entered as linked rows. The projector never derives `amend` (schema D3); the Rule-3 wording change is §7's first row, not adopted here. |
 | R4 | Committing slash commands breaks Rule-1. | **Confirmed** | `.claude/` belongs to no zone in dyad-system's `containment.py`, so a committed `.claude/commands/*.md` is an unclassified path. This craft ships the adapters as *templates* under its own `templates/commands/` (craft zone, an allowed child per syseng `naming_rules.txt`); installing them into `.claude/commands/` waits for #152 PR-1 (`("infra", ".claude/*")`). |
 | R5 | A report that never asks weakens oversight. | **Refuted** | Oversight sits in the countersignature that covered the act. A report that surfaces something unsigned raises an escalation, which does ask (§1). |
-| R6 | Copying dsys slash-command texts is fine; they are docs. | **Refuted** | dsys-repo has no licence: all rights reserved. The four templates here are authored fresh; dsys is cited by name only (§6, Sources). |
+| R6 | Copying dsys slash-command texts is fine; they are docs. | **Refuted** | That earlier system's repository has no licence: all rights reserved. The four templates here are authored fresh; dsys is cited by name only (§6, Sources). |
 | R7 | Presence overlap. | **Checked at execution by the main agent** | The drafting subagent writes only under `crafts/countersign/` in its own worktree; the presence read before the push is the main agent's (Rule-16), not this record's. |
 | R8 | **I6 cannot be checked on dyad-system's data.** Every row predates a store that records an initiation. | **Refuted as "cannot", survives as "only as a warning"** | D8 (`interaction.md` §3) finds an initiation for most acts from three stores already kept: a provenance `prompt` entry, an intake origin in refs, an opening disposition. On this instance at the base commit: 122 of 144 acts initiated, 22 not. dyad-system's `provenance.SINCE_ID` (164) lies above every row id here (1–156), so an id cut-off cannot separate legitimate gaps from real ones; the check therefore warns and never fails, as Rule-7's own missing-record check does. |
 | R9 | **The I6 warnings are noise** — pre-Rule-7 rows only. | **Refuted** | Read case by case, several are what I6 forbids: backlog rows with an empty `disposed` (e.g. #38, #129 — the latter titled `--backlog`, a CLI argument taken as a title) are rows opened on the agent's own finding, not on a prompt or a disposition; #16's only records are its plan and done answers, the plan having been proposed inside #13's reply after an incident. The warning makes them visible; judging them is the Operator's. |
@@ -33,7 +33,7 @@ fields (§7), dsys's commands need the `/falsify` refactor, and committing adapt
 §7's refactors as each system's own later d-works.
 
 **Limits.** The dsys column (answers, disposition kinds, commands) is read from plan #152 and #156's reading of
-dsys-repo, not re-verified here. The I6 counts are this instance's at the drafting base (`ec20f7a`). Whether a
+that earlier system's repository, not re-verified here. The I6 counts are this instance's at the drafting base (`ec20f7a`). Whether a
 flagged act was really self-initiated is inference.
 
 Disposition: disposed by the Done-Y of dyad-system d-work #152 (see ledger #152).

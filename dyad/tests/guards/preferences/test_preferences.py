@@ -87,6 +87,15 @@ class PreferenceTests(unittest.TestCase):
         root, pkg = fixture(HEAD + ROWS, template=HEAD)           # template has no rows: nothing can be missing
         self.assertEqual(pf.missing_keys(root, pkg), [])
         self.assertEqual(pf.check_package(root, pkg), [])
+    def test_the_nickname_and_signature_rows_ship_none_read_by_rule_2(self):   # #748
+        """The template ships the three #748 keys as `none`, each read by Rule-2, and names no system's choice."""
+        _, rows = pf.parse((dyadlib.PKG / "templates" / "PREFERENCES.md").read_text())
+        got = {r[0]: r for r in rows}
+        for key in ("chief-of-staff-nickname", "agent-signature", "operator-signature"):
+            self.assertIn(key, got)
+            self.assertEqual(got[key][1], "none")
+            self.assertTrue(got[key][3].startswith("Rule-2 "), got[key][3])
+        self.assertIn("cos-nickname.jsonld", got["chief-of-staff-nickname"][3])
     def test_describe(self):
         root, pkg = fixture(HEAD + ROWS); d = pf.describe(root, pkg)
         self.assertEqual([f[0] for f in d["fields"]], list(pf.FIELDS)); self.assertEqual(d["fields"][0][4], "merge-disposition"); self.assertEqual(d["observed"], 2)

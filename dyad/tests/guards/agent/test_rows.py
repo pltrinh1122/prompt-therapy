@@ -30,6 +30,11 @@ class FenceTests(unittest.TestCase):
     def fails(self, before, after): return m.check_range(before, after, cwd=self.r.d)
     def test_root_commit_rows_only_passes(self):
         self.assertEqual(m.check_commit(self.base, self.r.d, "agent-corpus"), [])
+    def test_empty_root_commit_passes(self):
+        """#747 (fix C1): first-boot makes an unborn `main` one empty root commit; it touches no path, so the fence admits it."""
+        r = Repo(); sh("git", "commit", "-q", "--allow-empty", "-m", "root", cwd=r.d)
+        root = sh("git", "rev-parse", "HEAD", cwd=r.d).strip()
+        self.assertEqual(m.check_commit(root, r.d, "agent-corpus"), [])
     def test_append_and_state_change_pass(self):
         self.r.write(self.R, row(1, "one", "done", "2026-01-01 Y done", "PR #9")); self.r.write("agent-corpus/d-work/rows/2.md", row(2, "two")); h = self.r.commit()
         self.assertEqual(self.fails(self.base, h), [])

@@ -67,12 +67,23 @@ EXAMPLES = {   # one argv per form, each S1 row's own example; every one passes 
     ("release", "ready"): ["release", "ready", "570", "v1.0.0", "--at", SHA, "--archive", "0" * 64],
     ("merge", None): ["merge", "7", "--head", SHA],
     ("attention", None): ["attention", "--full"],
-    ("attention", "sync"): ["attention", "sync"],
+    ("attention", "sync"): ["attention", "sync", "--since", "HEAD"],
+    ("attention", "pair"): ["attention", "pair", "o/beta/desk-1", "--ref", "agent-corpus/d-work/rows/1.md@abc", "--drop"],
+    ("attention", "goals"): ["attention", "goals"],
+    ("attention", "goal"): ["attention", "goal", "add", "--horizon", "long-term", "--review", "2026-12-01", "--said-file", "f"],
+    ("attention", "focus"): ["attention", "focus", "--inferred", "the release"],
+    ("attention", "order"): ["attention", "order", "--full"],
+    ("attention", "windows"): ["attention", "windows", "--set-file", "w.txt"],   # #740
+    ("attention", "calendar"): ["attention", "calendar"],
+    ("attention", "bindings"): ["attention", "bindings"],   # #749
+    ("attention", "overlaps"): ["attention", "overlaps", "--busy-file", "b.txt"],
+    ("attention", "brief"): ["attention", "brief"],   # #750
     ("board", None): ["board"],
     ("board", "set"): ["board", "set", "1", "next=a"],
     ("board", "resume"): ["board", "resume"],
     ("board", "advance"): ["board", "advance", "1", "2", "pr-up", "--expect", "building", "pr=7", "head=abc1234", "--decisions", "d.jsonl"],
     ("board", "phases"): ["board", "phases"],
+    ("board", "cards"): ["board", "cards", "--full"],
     ("board", "draft"): ["board", "draft", "587", "--out", "/tmp/x/587-done.md", "--decisions-out", "/tmp/x/587.jsonl"],
     ("board", "groom"): ["board", "groom"],
     ("inbox", "post"): ["inbox", "post", "engineer-1", "--row", "1", "--kind", "report", "--cc", "counsel-2", "a body"],
@@ -326,7 +337,7 @@ class ModuleFlagTests(unittest.TestCase):
         self.assertEqual(set(pkg.DWORK_VALUE_FLAGS),
                          {"-d", "-r", "--prompt", "--prompt-file", "--said", "--said-file", "--said-ref", "--relayed-via",
                           "--state", "--craft", "--mandate", "--retired-by", "--mirror", "-m", "--slug", "--decisions",
-                          "--mandate-preference"})   # as before the table, + #622, #644, #692
+                          "--mandate-preference", "--after-entry"})   # as before the table, + #622, #644, #692, #739
 
     def test_package_main_reads_only_the_tables_check_and_install_flags(self):
         src = PACKAGE.read_text()

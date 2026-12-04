@@ -40,6 +40,11 @@ not edited when they are added (G5).
 - Events-only commits to `main` (touching nothing outside `<runbooks>/events/`, the run-book
   store Rule-19 names, `DYAD_RUNBOOKS`): they record what a read-only run-book command observed, never
   a decision (Rule-3; #438).
+- Attention-ledger writes (`dyad attention sync`; Rule-3 Batch disposition): each entry references a record the
+  system already holds, under a kind the code defines, and decides nothing, so no disposition is asked for it. A
+  kind that would add content enters only by a plan-`Y`'d change, as every kind does. Registering a checkout with
+  the operator's central repository is the unit's setup, which owes the log; it is not a disposition and carries
+  none forward (#703).
 - Writing proposals, falsification attacks, and proposed survivors.
 - Reading `preferences-corpus/`. Changing a value there is a preferences-zone PR the
   operator disposes; the agent acts on the value on `main`.
@@ -93,7 +98,15 @@ not edited when they are added (G5).
   (`dmc:hardening-due`; Rule-3 Scope), its `disposed` entry `<date> Y plan (mandate preference hardening-mandate)` and its
   plan-`Y` the operator's grant of the preference, so it binds no wider than that class and the ceiling
   `hardening-ceiling`. It carries none of the never-accretable acts above, which the record's W3 excludes, and the row's
-  done-`Y` is always asked, so every merge it ratifies stays the operator's answer (#692).
+  done-`Y` is always asked, so every merge it ratifies stays the operator's answer (#692). A fourth, `attention-mandate`,
+  is shaped the same over attention work (`dmc:attention-work`, opened when `dmc:attention-due` holds), its entry of the
+  same form naming `attention-mandate`, bound no wider than that class and `attention-ceiling`; its
+  done-`Y` is always asked, at the weekly review, and its class's A4 excludes every never-accretable act (#707). A fifth,
+  `calendar-mandate`, is a mandate for one class of act rather than of row: under `on` the home may create, move and
+  delete events with no attendees on the one calendar binding marked `write` (the attention play-book's A7), each marked
+  as the home's and reported in the next reply with its undo. It never carries an event with attendees, an answer to
+  an invitation, a change to an event the home did not make, or a write to any other calendar, each of which reaches
+  another party or another record, so each stays its own question (#749).
 
 ## Enforcement
 Three mechanical checks read the record; the binding itself stays inference.
@@ -154,6 +167,12 @@ admission refused every case of a record when any of its consequences held a rat
 only sets the number a release question shows, and a new plan that only asks one, were refused with the outcomes that
 skip a question; the line is drawn by what a wrong match costs, declared per outcome; see the same record, amendment
 #649. Binding names the third authority preference, `hardening-mandate`, 2026-11-12 (d-work #692); see
-`../falsification/rules/rule-3-d-work.md`, amendment #692.
+`../falsification/rules/rule-3-d-work.md`, amendment #692. Not ratification gains the attention-ledger write 2026-11-14
+(d-work #703): the operator asked whether logging to the ledger needs a disposition, reading the registration as one
+carried forward; a write records and never decides, and a registration is setup; see the same record, amendment #703. Binding names the fourth authority preference, `attention-mandate`,
+2026-11-14 (d-work #707); see `../falsification/rules/rule-3-d-work.md`, amendment #707. Binding names the fifth authority preference,
+`calendar-mandate`, 2026-11-17 (d-work #749): the operator asked the home to manage the operator's calendar, and every
+calendar write was its own question; the mandate carries writes that reach no one else; see the same Rule's record,
+`../falsification/rules/rule-2-no-self-ratify.md`, amendment #749.
 
 Set: System Requirements.

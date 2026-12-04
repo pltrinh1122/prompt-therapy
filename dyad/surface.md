@@ -50,7 +50,7 @@ next word whole, whatever it spells; a word not shaped like a flag (`-`, `- item
 | `dyad craft diff <craft>` | `--against <src>`, `--patch` | frozen |
 | `dyad ledger` | — | frozen |
 | `dyad dwork new <title> [<refs>]` | `--backlog`, `-d`, `-r`, `--prompt`, `--prompt-file`, `--said`, `--said-file`, `--relayed-via`, `--mandate` (refuses past the plan's stated ceiling, #592), `--slug` (refused without it under `dwork-slug: on`, #622), `--land`, `--mirror` | frozen |
-| `dyad dwork state <id> <state>` | `-d`, `-r`, `--prompt`, `--prompt-file`, `--said`, `--said-file`, `--said-ref`, `--relayed-via`, `--mandate`, `--retired-by` (#574), `--slug` (once, on a row that holds none and is not terminal, #622), `--decisions` (the decision log, with a `Y done` or a `Y precedent (…)`, #644), `--mandate-preference` (`backlog` → `open` under a mandate preference, #692), `--check`, `--land`, `--mirror` (`planned` prints the plan check, #592) | frozen |
+| `dyad dwork state <id> <state>` | `-d`, `-r`, `--prompt`, `--prompt-file`, `--said`, `--said-file`, `--said-ref`, `--relayed-via`, `--mandate`, `--retired-by` (#574), `--slug` (once, on a row that holds none and is not terminal, #622), `--decisions` (the decision log, with a `Y done` or a `Y precedent (…)`, #644), `--mandate-preference` (`backlog` → `open` under a mandate preference, #692), `--after-entry` (the record's entry count the caller read: a repeated answer records, a replay or a moved record is refused, #739), `--check`, `--land`, `--mirror` (`planned` prints the plan check, #592) | frozen |
 | `dyad dwork retire <id>...` | `-d`, `--said`, `--said-file` | frozen |
 | `dyad dwork intent <id>` | — (read-only: the rows of any state and the surface items nearest the row's prompts, ten each, no threshold, #615) | frozen |
 | `dyad playbook profile <name>` | — (read-only: a play-book's steps with their words, `dmc:` citations and commands, its cited records' words and kind, the run total, and the median trace seconds of rows whose plan names it, #642) | frozen |
@@ -73,8 +73,17 @@ next word whole, whatever it spells; a word not shaped like a flag (`-`, `- item
 | `dyad release` | `--scan` | frozen |
 | `dyad release ready <row> <tag>` | `--at <cut>`, `--archive <sha256>` | frozen |
 | `dyad merge <pr>` | `--head <sha>` | frozen |
-| `dyad attention` / `attention sync` | `--full` (#700: the aggregate desk, read-only; `sync` appends this system's events to the central repository, one try) | frozen |
-| `dyad board` / `board set <id>\|_cos[-<operator>] key=value...` / `board resume` / `board advance <id>... <event>` / `board phases` / `board draft <id>` / `board groom` | `--drop`; advance: `--expect`, `--said-file`, `--decisions` (the Done answer's candidate rulings, #648), `--mirror`; draft: `--out <file>`, `--decisions-out <file>` (the row's candidate rulings as a decisions input file, #648) | frozen |
+| `dyad attention` / `attention sync` | `--full` (#700: the aggregate desk, read-only; `sync` appends this system's events to the central repository, one try); `--since <commit>` (#703, `sync` only: the commit a first registration and its replay start from) | frozen |
+| `dyad attention pair` | `--ref <path>@<commit>`, `--drop` (#703: positional `<system>/<unit>`; a pairing no one system's `paired-units` can hold, `what: declared`; refused unless the ref resolves in a checkout the reader holds, and for a system whose checkout keeps that preference) | frozen |
+| `dyad attention goals` / `attention order` | `--full` (`order` only) (#705: read-only; the goal stack, printed in chat only, and the candidates in the attention strategy's order, each named by goal id) | frozen |
+| `dyad attention goal` | `--horizon <long-term\|intermediate>`, `--review <date>`, `--said-file <file>` (#705: positional `add` or `retire <G<n>>`; the operator's words only, never composed; central store committed in the clone, the fallback printed as a preferences-zone PR) | frozen |
+| `dyad attention windows` | `--set-file <file>` (#740: the home's window list from its calendar connector, `<ISO start> <ISO end>` lines and one `horizon:` line, any other line refused; central `operator/windows.md`, else `<git common dir>/dyad-attention-windows.txt`, never tracked) | frozen |
+| `dyad attention calendar` | none (#740: read-only; the next attention windows, times only, or `no window list`) | frozen |
+| `dyad attention bindings` | none (#749: read-only; each calendar binding's name and modes, `git config dyad.attention.calendar.<name>`, never its id) | frozen |
+| `dyad attention overlaps` | `--busy-file <file>` (#749: `<binding> <ISO start> <ISO end>` lines read for this run only, any other line refused; every overlap between and within calendars, in UTC; nothing stored) | frozen |
+| `dyad attention brief` | none (#750: read-only; the brief's mechanical half: questions waiting by unit, blocked and done-ready rows, this unit's conflicted PRs, unread inbox items, the next attention window; writes nothing) | frozen |
+| `dyad attention focus` | `--said-file <file>`, `--inferred <line>` (#705: append a stated or an inferred focus; central `focus.md`, else the `focus` key of the home's cross-row entry) | frozen |
+| `dyad board` / `board set <id>\|_cos[-<operator>] key=value...` / `board resume` / `board advance <id>... <event>` / `board phases` / `board draft <id>` / `board groom` / `board cards` | `--drop`; advance: `--expect`, `--said-file`, `--decisions` (the Done answer's candidate rulings, #648), `--mirror`; draft: `--out <file>`, `--decisions-out <file>` (the row's candidate rulings as a decisions input file, #648); cards: `--full`, `--html <file>` (#706: one card per outstanding question, read-only; the page written outside every repository) | frozen |
 | `dyad inbox post <unit> [<body>...]` / `list [<unit>]` | `--row`, `--kind report\|relay\|ack\|notice`, `--body-file` | frozen |
 | `dyad inbox read [<message>...]` | — (no name prints the unread messages and writes nothing; names mark exactly those read in one land and fire the machine's `read`, which changes no board entry; the flag --all removed, #587 S10) | frozen |
 | `dyad inbox post … --cc <unit>` | — | frozen |
@@ -93,10 +102,10 @@ are each guard's own constant, the source the test reads.
 |---|---|---|---|---|
 | row | `d-work/rows/<id>.md` | `id`, `title`, `opened`, `state`, `disposed`, `refs`; optional `mode`, `slug` (#622); every date UTC from dyad-operator 1.0.0 on, earlier entries as written (#592) | `dyadlib.FIELDS`, `OPTIONAL_FIELDS` | frozen |
 | row states | — | `open`, `planned`, `blocked`, `backlog`, `done`, `archived` and Rule-16's transitions (open → archived on the bare intent-N, #615; open or planned → archived on the retirement form's sweep entry, #697) | `dyadlib.TRANSITIONS` | frozen |
-| board entry | `d-work/board/<id>.md` | `holder`, `phase`, `owner`, `waiting-on`, `next`, `since`, `question`, `promised`, `note`, `writer`; optional `cabinet`, absent meaning program | `board.FIELDS` | frozen |
+| board entry | `d-work/board/<id>.md` | `holder`, `phase`, `owner`, `waiting-on`, `next`, `since`, `question`, `promised`, `note`, `what`, `why`, `how`, `counter`, `reconcile`, `present`, `gates`, `writer`; optional `cabinet`, absent meaning program; the seven card keys optional (#706) | `board.FIELDS` | frozen |
 | board `cabinet` value | — | `program`, `program-<operator>`; an operator ending in eight hex reads as a seat's hp and is no cabinet | `board.CABINET` | frozen |
 | board `waiting-on` value | — | `operator`, `unit <name>`, `external <ref>` | `board.WAITING` | frozen |
-| board cross-row | `d-work/board/_cos.md` \| `_cos-<operator>.md`, one per cabinet | `holder`, `queue`, `seats`, `next`, `since`, `question`, `promised`, `release-plan`, `audit-due`, `recommended`, `read`, `writer`; `release-plan` the backlog grooming play-book's (#625); `audit-due` the audit's due conditions by the audit trigger, counted in the Coming part (#691); `recommended` the home's inferred items for the Recommended part (#695); `read` the home's grooming readings, one line per row, its id, date, outcome and ground (#697); `queue` derived at read from #572 (K4) and `seats` a seat-era name | `board.COS_FIELDS` | frozen |
+| board cross-row | `d-work/board/_cos.md` \| `_cos-<operator>.md`, one per cabinet | `holder`, `queue`, `seats`, `next`, `since`, `question`, `promised`, `release-plan`, `audit-due`, `recommended`, `read`, `serves`, `focus` (#705), `uptake` (#709), `writer`; `release-plan` the backlog grooming play-book's (#625); `audit-due` the audit's due conditions by the audit trigger, counted in the Coming part (#691); `recommended` the home's inferred items for the Recommended part (#695); `read` the home's grooming readings, one line per row, its id, date, outcome and ground (#697); `uptake` one line per recorded answer, naming the question answered and the next-best presented then, each by its row ids, kind, criticality and age, and the answered one's tier, solo or batch: references and numbers only, the newest 200 kept, its form board.UPTAKE_LINE (#709); `queue` derived at read from #572 (K4) and `seats` a seat-era name | `board.COS_FIELDS` | frozen |
 | plan `parts:` line | `d-work/plans/<id>.md` | `parts: <unit>: <part>; …`, matched by unit name or function | `automaton.PARTS` | frozen |
 | inbox message | `d-work/inbox/<unit>/<stamp>-<from>-<n>.md` | `from`, `to`, `row`, `kind`, `sent`, `body`, `writer` | `inbox.FIELDS` | frozen |
 | inbox marker | the message's name + `.read` | `read`, `reader`, `writer` | `inbox.MARK_FIELDS` | frozen |
@@ -110,7 +119,8 @@ are each guard's own constant, the source the test reads.
 | private repos | `private_repos.local.txt` | one sha256 hex of a lowercased `owner/repo` per line: the repositories whose quoted text never leaves for a public remote (#518) | `privatecite.PRIVATE` | frozen |
 | event | `<runbooks>/events/<instance>.jsonl`, a craft run-book's `<craft>-<name>.jsonl` (#640) | `id`, `ts`, `role`, `instance`, `name`, `cmd`, `class`, `scope`, `exit`, `duration_ms`, `postcondition`, `output_sha256`, `output_tail`, `commit`, `runbook_sha256` | `runbook.EVENT_FIELDS` | frozen |
 | run-book command header | `<runbooks>/<instance>.md` | `name`, `class`, `role`, `undo`, `postcondition`, `scope` | `runbook.FIELDS` | frozen |
-| attention entry | outside this repository: `attention/<system>/<unit>/<stamp>-<n>.md` in the central repository the checkout names by git config (`dyad.attention.clone`, `.system`, `.checkout`, per checkout, never tracked), never a tracked path here (#700) | `kind` (`asked`, `answered`, `in-flight`, `landed`), `system`, `unit`, `row`, `ref` (`<path>@<commit>`), `what`, `writer`; references only, no question, evidence or disposition text | `attention.FIELDS`, `attention.KINDS` | frozen |
+| attention entry | outside this repository: `attention/<system>/<unit>/<stamp>-<n>.md` in the central repository the checkout names by git config (`dyad.attention.clone`, `.system`, `.checkout`, and `.synced`, the commit the checkout last replayed through, #703; per checkout, never tracked), never a tracked path here (#700) | `kind` (`asked`, `answered`, `in-flight`, `landed`; `paired`, `unpaired`; `registered`, #703), `system`, `unit`, `row` (an id, a cross-row stem `_cos[-<operator>]`, or `-`), `ref` (`<path>@<commit>`), `what` (a request kind, `pr <n> at <head>`, `paired-units`, `declared` or `checkout`), `writer`; references only, no question, evidence or disposition text, a unit name the only value of a preference it holds | `attention.FIELDS`, `attention.KINDS` | frozen |
+| operator attention store | outside this repository: `operator/goals.md`, `operator/focus.md`, `operator/settings.md`, `operator/dmc/*.jsonld` in the central repository; else `preferences-corpus/ATTENTION.md` (#705) | a goal `## G<n> <long-term\|intermediate> review <date>`, a fenced body of the operator's words, `status: active\|retired`; a focus `## <ISO time> <stated\|inferred>` and a fenced body (fallback: `focus:` lines `<ISO time> <stated\|inferred>: <text>`); settings `key: value`; an overlay declares `dyad:extends: dmc:attention-strategy` and no outcome `acts` or `skips`; a `serves:` line `#<id> G<n>\|none (<reason>) @<ISO time>` on the cross-row entry | `strategy.GOAL_HEAD`, `strategy.FOCUS_HEAD`, `strategy.SERVES_LINE` | frozen |
 | evidence block | stdout of `check --evidence` | `head=`, `tree=`, `dirty=`, `code=`, `counts:`, `baseline:`, `stored:`, `evidence-sha256=` | `package.py` | frozen |
 
 ## S3 Preference keys
@@ -143,6 +153,11 @@ the operator's. The key names and allowed values are the surface.
 | awaiting-you | frozen |
 | coming | frozen |
 | recommended-next | frozen |
+| question-page | frozen |
+| open-kinds-max | frozen |
+| solo-binding-min | frozen |
+| nbd-criticality-weight | frozen |
+| nbd-age-weight | frozen |
 | hygiene-stale-days | frozen |
 | hygiene-similar | frozen |
 | hygiene-top | frozen |
@@ -160,6 +175,19 @@ the operator's. The key names and allowed values are the surface.
 | promotion-adjacency-min | frozen |
 | hardening-mandate | frozen |
 | hardening-ceiling | frozen |
+| attention-conflict | frozen |
+| focus-half-life-days | frozen |
+| inferred-focus-weight | frozen |
+| work-owner | frozen |
+| calendar-question-minutes | frozen |
+| calendar-window-min | frozen |
+| answer-quoting | frozen |
+| chief-of-staff-nickname | frozen |
+| agent-signature | frozen |
+| operator-signature | frozen |
+| calendar-mandate | frozen |
+| attention-mandate | frozen |
+| attention-ceiling | frozen |
 
 ## S4 Rules
 
@@ -197,6 +225,12 @@ Every `@id` is `urn:dyad:dmc:dyad-operator/<name>`; `context.jsonld` is the shar
 | amend-scope | frozen |
 | answer-grammar | frozen |
 | attack-result | frozen |
+| attention-due | frozen |
+| attention-strategy | frozen |
+| attention-calendar | frozen |
+| cos-nickname | frozen |
+| calendar-access-direction | frozen |
+| attention-work | frozen |
 | attendance-check | frozen |
 | attendance-mode | frozen |
 | attendance | frozen |
@@ -265,6 +299,7 @@ Every `@id` is `urn:dyad:dmc:dyad-operator/<name>`; `context.jsonld` is the shar
 | mitigation-status | frozen |
 | mode-edge | frozen |
 | mode-exit | frozen |
+| next-best-disposition | frozen |
 | ops-outcome | frozen |
 | ops-script-needed | frozen |
 | parent-askable | frozen |
@@ -372,5 +407,6 @@ so each is listed and pinned like the rest (#612, plan #570 revision 10).
 | bundled-craft declaration | `BUNDLED_WITH_CORE = True` in one of the craft's own guard modules, and `PURPOSE = "<one line>"` beside it when no core Rule cites the craft, both read as text (Rule-11 property 2) | `bundle.DECLARED`, `bundle.PURPOSE_LINE` | frozen |
 | instance manifest contribution | `<host-path>/INFRASTRUCTURE.md`, rows of seven cells: `component`, `partition` (`kernel`, `library`, `The World`), `version`, `purpose`, `license`, `replacement`, `profile` (`authoring`, `operating`, `both`) (Rule-14 property 1) | `manifest.FIELDS`, `manifest.PARTITIONS`, `manifest.PROFILES` | frozen |
 | Tended craft layout | `crafts/<craft>/` is a craft when it holds `VERSION`; the runner discovers `guards/` and `tests/` under it, and `vocabulary/CRAFT.md` is its vocabulary (Rule-11 property 1, Rule-6) | `dyadlib.CRAFT_LAYOUT`, read by `dyadlib.craft_dirs`, `dyadlib.guard_files`, `package.test_suites` and `vocabulary.check_craft` | frozen |
+| installer | `install.sh`, a core Release's asset, its sha256 in the Release's text and in its note as `install_sha256`; its flags `--dir`, `--repo`, `--yes`, `--no-launch`, `--rc-name`, `--tag`, `--release-repo`, `--archive`, `--sha256`, `--attention-clone` (writes `git config dyad.attention.clone`, #728); the variables `DYAD_CLAUDE_FLAGS` and `DYAD_ATTENTION_CLONE`; the launcher `<git common dir>/dyad-launch`, its marker `<git common dir>/dyad-launched`, and the seed prompt its first launch alone ends with, naming `dyad/playbooks/first-boot.md` (d-work #721, #728) | `release.INSTALLER`, `release.STAMPS`, the argument loop of `dyad/scripts/install.sh` | frozen |
 
 The three instance `*.local.txt` lists are in S2 beside `traces_preview_legacy.local.txt`.

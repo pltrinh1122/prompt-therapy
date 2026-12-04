@@ -51,7 +51,15 @@ hardening work (`dyad/dmc/hardening-work.jsonld`: its source a hardening or audi
 already stated, no public surface and no act Rule-2 never lets a `Y` carry) is opened when it is due
 (`dyad/dmc/hardening-due.jsonld`), by `dyad dwork state <id> open --mandate-preference hardening-mandate`, at most
 `hardening-ceiling` such rows in flight. The operator's grant of the preference stands for the row's intent and plan
-questions, so neither is asked; its Done is always asked, and every merge it names stays the operator's (#692).
+questions, so neither is asked; its Done is always asked, and every merge it names stays the operator's (#692). A
+second standing mandate is shaped the same: under `attention-mandate: on` (the template ships `off`) a `backlog` row of
+attention work (`dyad/dmc/attention-work.jsonld`: carried by an attention run, its fix only the attention ledger's own
+files, no public surface beyond attention's own verbs, and no act Rule-2 never lets a `Y` carry) is opened when the
+attention play-book's condition holds (`dyad/dmc/attention-due.jsonld`), by `--mandate-preference attention-mandate`, at
+most `attention-ceiling` in flight. Its Done is asked at the weekly review, in one batch with every other such Done
+(Batch disposition), so back-office work reaches the operator once a week and never as an interruption (#707). A
+third standing mandate, `calendar-mandate`, opens no row: it carries one class of act, writes with no attendees to the
+one calendar binding marked `write`, each reported in the next reply, and Rule-2's Binding bounds it (#749).
 
 A **read-only answer** — a reply that only reads the corpus, writes nothing and asks no question — opens no row and
 records nothing: it decides nothing (#492). A finding of the agent's reaches a row through one of the three above: the
@@ -87,7 +95,7 @@ Part II §2):
   row, and the plan file is revised in place, the refused revision kept (Rule-15); text that asks for something else
   opens its own d-work. Either way the `N` authorizes nothing; the revision takes its own `Y`.
 
-A `Y` with text is a `Y` plus a prompt. Silence is not consent: an unanswered counter-prompt authorizes nothing. An
+A **quoted answer** opens with lines quoting the question it answers, each beginning `>`, and then the answer: the quote names the question the answer binds to and is neither text of the answer nor a prompt, so a quoted `Y` is that `Y`, and text after the answer is read as it would be without the quote. A bare answer stays valid. A quote that does not match a question asked and not yet answered names no question: the agent asks which question is meant, as a blocking question, and records nothing (#737). A `Y` with text is a `Y` plus a prompt; quoted lines above it are not text. Silence is not consent: an unanswered counter-prompt authorizes nothing. An
 answer is read by its meaning: `Y`, `y` and `yes` are one `Y`, `N`, `n` and `no` one `N`, the row recording the token
 and the provenance record the words as typed (Rule-7). Where two readings lead to different acts the agent asks, as a
 blocking question (Rule-8's form); the listed variants of one answer lead to one act
@@ -255,12 +263,14 @@ slug is presentation: a question binds the rows it names by their numbers, and e
   counts nothing and is warned. Inside each kind's parentheses the questions asked in the reader's own chat come first, then, for a question asked in
   another dyad unit's chat, its labels followed by `in <unit>`, one group per unit — `d-work 2 intent (#1; #9 in
   <unit>)` — so the operator knows where to answer it; a solo's question, relayed through the home, names no unit, and
-  the counts are unchanged (#670). **Coming** counts the pending queue and, as `audit-due <n>`, the conditions of
+  the counts are unchanged (#670). **Coming** counts the pending queue, the attention Dones held for the weekly review as `weekly <n>` (#707), and, as `audit-due <n>`, the conditions of
   the audit's due state that `dmc:audit-trigger` records on the home's cross-row board entry, so the operator sees an
   audit falling due without being asked (#691). **Recommended for next**, shown after Coming under the preference
   `recommended-next` (absent, `on`), counts what a trigger says is due and nobody has asked or started, by the kinds of
   `dmc:recommended-next` — `re-present #id`, `audit`, `groom`, `hardening #id`, `promote #id` (at most
-  `promotion-ceiling`) — and leaves out a row already counted in Awaiting you or Coming, and the audit while Coming
+  `promotion-ceiling`), ordered within each kind by the operator's attention strategy (`dmc:attention-strategy`: what is owed,
+  then the operator's goals, then today's focus as a fading weight) and each row named with the goal it serves — and
+  leaves out a row already counted in Awaiting you or Coming, and the audit while Coming
   shows `audit-due`. Its mechanical outcomes `dyad board` computes; its inferred ones the home records first, as
   `recommended:` lines on its cross-row board entry (write-ahead), and an entry the board has moved past is dropped
   with a warning. A hardening row that `hardening-mandate` opens unasked reads `starting`, never recommended. It
@@ -289,6 +299,24 @@ slug is presentation: a question binds the rows it names by their numbers, and e
   asked, the others are asked on their own. The precedent question is its own kind too, never folded into a Done
   question: candidates wait and are asked as one batch at the next backlog grooming or once at least five are pending,
   whichever is first (#644).
+- Which questions are presented, and how, is the **next-best disposition** (`dyad/dmc/next-best-disposition.jsonld`):
+  rules filter, judgement orders. A question asked in another dyad unit's chat is presented only there, and here only
+  counted as `in <unit>`; a solo's is presented through the home. A question is presented only when every predecessor on a gating edge is answered —
+  the entry's `gates`, the parent-Done gate (Ledger, below) and a plan's `order: required` steps; a row's plain `refs`
+  and a merge order never gate, and a dependency judgement suspects is recorded or asked, never applied. A destructive
+  or release question is always asked alone, as is a Done past the record's binding size or one the home marks
+  `present: solo`; the rest are asked in batches of their kind, at most `open-kinds-max` kinds outstanding. Inside each
+  outcome, and in choosing which ready question the bound defers, the order is the record's weighted order: the
+  operator's attention order (`dmc:attention-strategy`), then criticality and age by the operator's weights, then the
+  time asked; no weight moves a question from one outcome to another. The weekly review reads how often the operator
+  took the question presented first and may propose one weight change, which only the operator makes (#709). A question
+  held back by a gate or the bound is recorded and never refused, and Coming counts it as `gated <n>` or
+  `deferred <n>`; a question the **attention calendar** holds for a later **attention window** is counted `deferred`,
+  with that window's start, and an owed question is never held (`dmc:attention-calendar`, #740); the calendar it reads
+  is the one bound for the preference `work-owner` (`preferences-corpus/PREFERENCES.md`; absent, `none`). Under the preference `question-page: on` (absent, `off`) the home publishes the outstanding
+  questions, one card each from `dyad board cards`, as one private **question page**; otherwise the closing line ends
+  with `details: dyad board cards` while any is outstanding. The page is a cache of the board: it holds no `Y`, and
+  every answer is given in chat. The record orders and times questions and authorizes nothing (#706).
 - The queue is recorded: its counts and the last question asked live in the **board store** (Rule-16 Store), beside each
   open row's orchestration in flight — holder, wait, next act, the question owed verbatim, promises — so a **hop** of
   the session holding the board (the home, under `organization: m4`) loses none of it and asks the operator nothing
@@ -425,6 +453,14 @@ and sent only on the operator's `Y`; every build it names is a row of its own (#
   mechanism, and as a row of `agent-corpus/audits/INCIDENTS.md` (date, d-work, what, cause, consequence) when it
   falsifies neither — in the d-work's own PR, or for clerical work in the next agent-zone PR. A changed plan takes a
   fresh plan-`Y` before any further mutation (E9).
+- An incident whose fix would be in a craft the system installed unmodified — its craft registry row's `sha256` matches
+  its tree (Rule-11 property 2) — is upstream's as well as the system's: beside its `INCIDENTS.md` row, the agent drafts an
+  `issue` post for the upstream channels repository by `crafts/channels/playbooks/channel-post.md`, the post asked as that
+  play-book's own posting question, which publishes to the world and is never carried by a plan (Rule-2). An incident
+  caused by the instance's own act stays in its `INCIDENTS.md` alone. A system with no membership — no channels clone
+  named, as an install with no hosted repository others can read has none — says so in the incident's row and hands the
+  drafted post to the operator, who may have any member system they attend post it under that system's own posting
+  question (#747).
 - A fault that stops a row's next act from outside the row's own diff takes the home `dyad/dmc/blocker-home.jsonld`
   gives it (the d-work play-book): a fix that only restores what a Rule, record, check or test already states is a row
   the blocked row's plan carries when it states that class (Plan, Mandate scope), asked no plan question; a fix that
@@ -511,6 +547,16 @@ work retired in the grooming's retirement form 2026-11-13 (d-work #697): such a 
 no edge led from `planned` to `archived`; see `../falsification/rules/rule-3-d-work.md`, amendment #697. Batch
 disposition's closing line counts the attention ledger's open set 2026-11-13 (d-work #700): an operator attending several
 units, in several systems, read what waited on it only at the home, and carried the rest in mind; see
-`../falsification/rules/rule-3-d-work.md`, amendment #700.
+`../falsification/rules/rule-3-d-work.md`, amendment #700. Batch disposition gains the next-best disposition and the
+question page 2026-11-14 (d-work #706): the operator scrolled for the text of questions asked in earlier replies, and
+answered several kinds at once with nothing to say which could wait or which waited on another's answer; see
+`../falsification/rules/rule-3-d-work.md`, amendment #706. Batch disposition's Recommended part is ordered by the
+operator's attention order 2026-11-14 (d-work #705): what reached the operator was ranked by mechanism alone, and
+nothing recorded what the operator was trying to achieve; see `../falsification/rules/rule-3-d-work.md`, amendment #705. Scope and Batch disposition gain the second mandate preference,
+`attention-mandate`, 2026-11-14 (d-work #707): the operator asked that attention rows, back-office work meant to be
+invisible, be opened by the attention play-book's conditions and not consume the operator's attention; the merge's Done
+stays, asked weekly; see `../falsification/rules/rule-3-d-work.md`, amendment #707. Batch disposition's next-best disposition gains its weighted order 2026-11-14 (d-work #709, #706's
+PR 2): the order inside each outcome was the order asked, which nothing the operator wanted could move; see
+`../falsification/rules/rule-3-d-work.md`, amendment #709. Batch disposition's Coming part names the attention calendar's next window 2026-11-16 (d-work #740): attention was tracked and never managed against when the operator is available; see `../falsification/rules/rule-3-d-work.md`, amendment #740. Answer grammar gains the quoted answer 2026-11-16 (d-work #737): the operator answers by quoting the question above the `Y`, a friction that guards against an accidental `Y`, and a quote read as text would have made every such `Y` a prompt; see `../falsification/rules/rule-3-d-work.md`, amendment #737. Incidents gains the upstream report 2026-11-17 (d-work #747): an installed system recorded an incident in its own `INCIDENTS.md` only, and nothing carried one whose fix lay in an installed craft to the channels where upstream reads, and a system with no membership hands its drafted post to the operator; see `../falsification/rules/rule-3-d-work.md`, amendment #747. Scope names the mandate preference `calendar-mandate` 2026-11-17 (d-work #749); see `../falsification/rules/rule-2-no-self-ratify.md`, amendment #749.
 
 Set: System Requirements.

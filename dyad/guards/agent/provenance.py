@@ -49,11 +49,13 @@ _ENTRY = re.compile(r"^## (\d+) (\S+) (\d{4}-\d{2}-\d{2})(?:\s+(.*))?$")
 _FENCE = re.compile(r"^(`{3,}|~{3,})")
 # Rule-7 property 2 residue: shapes that are a credential and nothing else. A bare 40-hex is a
 # commit sha as often as a token, so it warns instead (WARN_SHAPES).
+CALENDAR_ID = re.compile(r"[A-Za-z0-9._%+-]+@(?:group|import)\.calendar\.google\.com\b")   # #740, shared with the board guard
 FAIL_SHAPES = [("GitHub token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{16,}")),
                ("GitHub PAT", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}")),
                ("Anthropic API key", re.compile(r"\bsk-ant-[A-Za-z0-9_-]{20,}")),   # #52: a token, never the bare prefix in prose
                ("private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
-               ("Authorization header", re.compile(r"(?i)authorization:\s*(bearer|token)\s+\S+"))]
+               ("Authorization header", re.compile(r"(?i)authorization:\s*(bearer|token)\s+\S+")),
+               ("calendar id", CALENDAR_ID)]   # #740: the attention calendar's binding is private, never recorded
 WARN_SHAPES = [("40-hex string (commit sha or token)", re.compile(r"(?<![0-9a-fA-F])[0-9a-f]{40}(?![0-9a-fA-F])"))]
 INVARIANTS = [("kind-field-in-fields", lambda: "kind" in FIELDS),
               ("legacy-list-is-instance-local", lambda: LEGACY.endswith(".local.txt") and "/" not in LEGACY),

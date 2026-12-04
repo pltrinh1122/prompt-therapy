@@ -271,7 +271,8 @@ class ProfileTests(unittest.TestCase):
         rows = inf.parse_manifest((dyadlib.PKG / "infrastructure" / "INFRASTRUCTURE.md").read_text())
         self.assertTrue(rows and all(r[6] in inf.PROFILES for r in rows))
         self.assertTrue(all(r[6] == "both" for r in rows if r[1] == "kernel"))
-        self.assertFalse({"Gitea", "Docker Engine + Compose", "GHCR (ghcr.io)", "curl"} & {dyadlib.plain(r[0]) for r in rows})   # operating rows are instance
+        # operating rows are instance; curl is the core's since its installer invokes it (d-work #721)
+        self.assertFalse({"Gitea", "Docker Engine + Compose", "GHCR (ghcr.io)"} & {dyadlib.plain(r[0]) for r in rows})
 
 
 class InstanceContributionTests(unittest.TestCase):

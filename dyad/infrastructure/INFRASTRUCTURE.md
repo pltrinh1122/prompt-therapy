@@ -20,5 +20,6 @@ instance contribution `<host>/INFRASTRUCTURE.md` (same seven cells); every insta
 | `actions/upload-artifact@v4` | library | v4 | carries the automaton's evidence file out of its sandbox job (`dyad automaton evidence --out`, d-work #587 X10) | MIT | a LAN runner's shared workspace, #24 | authoring |
 | `actions/download-artifact@v4` | library | v4 | hands that evidence file to the automaton's write job (`dyad automaton run --evidence-from`, d-work #587 X10) | MIT | a LAN runner's shared workspace, #24 | authoring |
 | gh | library | 2.45.0 observed | PR create, merge, checks (Agent workflow); release publishing (`dyad release`, the `released` workflow, #470) | MIT | GitHub REST via Python, or LAN server API | both |
+| curl | library | 8.5.0 observed | the installer's fetch of a release's archive and note (`dyad/scripts/install.sh`, d-work #721); health and API probes in an instance's ops scripts and run-books | curl (MIT-like) | wget, or Python `urllib` (kernel) | both |
 | jq | library | 1.7 observed | JSON in Agent workflow | MIT | Python `json` (kernel) | both |
 | Linux (OS) | The World | 7.0.0-31 observed | provides the kernel | — | observed, never pinned | both |

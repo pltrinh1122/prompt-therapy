@@ -18,7 +18,8 @@
     "the row's opened date, title, refs and plan file",
     "what has landed on main since it opened, and the rows done since",
     "its last reading and, for holds, the date its unbroken run of holds began (the groom report's read line)",
-    "for an open or planned row, its work-in-flight W2 or W3 line and its board entry's holder, wait and next act"
+    "for an open or planned row, its work-in-flight W2 or W3 line and its board entry's holder, wait and next act",
+    "the serves lines on the home's cross-row board entry at each reading (dmc/attention-strategy.jsonld), while goals are recorded"
   ],
   "hasDefinedTerm": [
     {
@@ -39,7 +40,7 @@
       "@type": "DefinedTerm",
       "termCode": "unwanted-candidate",
       "name": "still wanted?",
-      "dyad:when": "the row read holds at two readings hygiene-stale-days or more apart, never promoted between them (the groom report marks it)",
+      "dyad:when": "the row read holds at two readings hygiene-stale-days or more apart, never promoted between them (the groom report marks it); or, while goals are recorded (dmc/attention-strategy.jsonld), it read holds at two readings and the home's serves line named none at both",
       "dyad:then": "listed in the form's still-wanted group, its ground the two readings; a keep is recorded as a new holds reading and restarts the run"
     },
     {
@@ -89,7 +90,8 @@
   "dyad:alsoIn": [
     "dmc/retirement-candidate.jsonld",
     "dmc/work-in-flight.jsonld",
-    "dmc/groom-trigger.jsonld"
+    "dmc/groom-trigger.jsonld",
+    "dmc/attention-strategy.jsonld"
   ],
   "dyad:owner": "Rule-3"
 }

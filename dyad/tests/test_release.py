@@ -273,6 +273,8 @@ class InstallTests(World):
         self.assertEqual(git(self.origin, "rev-parse", f"{tag}^{{commit}}"), cut, "the annotated tag pushed, at the cut")
         [create] = [c for c in self.gh_calls() if c.startswith("release create")]
         self.assertIn(f"dyad-{ver}.tar.gz", create); self.assertIn(f"{tag}.release.json", create)
+        self.assertIn("/install.sh", create)                                  # d-work #721: the installer asset
+        self.assertIn(", install.sh sha256 ", create)
         self.assertIn(f"--repo {REPO} --verify-tag", create)
         self.assertEqual(git(self.work, "status", "--porcelain"), "")
         self.assertEqual(len(git(self.work, "worktree", "list").splitlines()), 1)
@@ -287,6 +289,42 @@ class InstallTests(World):
         self.assertEqual((r.returncode, r.stdout), (0, "pending: none\n"), r.stderr)
         self.assertEqual(self.out_file.read_text(), "pending=false\n")
         self.assertEqual(self.gh_calls(), [])
+
+
+class InstallerAssetTests(World):
+    """d-work #721: a core Release carries the cut's `install.sh` stamped with its tag and repository, and its
+    sha256 in the note; a cut with none publishes none; a stamp line not held once is refused."""
+
+    def tree(self, text):
+        t = self.top / "tree"; (t / "dyad" / "scripts").mkdir(parents=True)
+        if text is not None:
+            (t / "dyad" / "scripts" / "install.sh").write_text(text)
+        out = self.top / "out"; out.mkdir()
+        return t, out
+
+    def test_core_installer_is_stamped_and_hashed(self):
+        t, out = self.tree("#!/bin/sh\nRELEASE_TAG=''\nRELEASE_REPO=''\necho hi\n")
+        dest = self.rel.installer(t, "dyad-operator-v9.9.9", REPO, out)
+        self.assertEqual(dest.read_text(), "#!/bin/sh\nRELEASE_TAG='dyad-operator-v9.9.9'\nRELEASE_REPO='o/r'\necho hi\n")
+        self.assertTrue(os.access(dest, os.X_OK))
+        self.assertEqual(self.rel.installer_sha256([str(out / "dyad-9.9.9.tar.gz"), str(dest)]),
+                         hashlib.sha256(dest.read_bytes()).hexdigest())
+        self.assertEqual(self.rel.installer_sha256([str(out / "sysadmin-0.1.0.tar.gz")]), "")
+
+    def test_a_cut_without_an_installer_publishes_none(self):
+        t, out = self.tree(None)
+        self.assertIsNone(self.rel.installer(t, "dyad-operator-v9.9.9", REPO, out))
+        self.assertEqual(list(out.iterdir()), [])
+
+    def test_a_stamp_line_not_held_once_is_refused(self):
+        t, out = self.tree("#!/bin/sh\nRELEASE_TAG=''\n")
+        with self.assertRaises(self.rel.Refused):
+            self.rel.installer(t, "dyad-operator-v9.9.9", REPO, out)
+
+    def test_the_shipped_installer_holds_each_stamp_once(self):
+        text = (PKG / "scripts" / "install.sh").read_text()
+        for blank, _ in self.rel.STAMPS:
+            self.assertEqual(text.count(f"\n{blank}\n"), 1, blank)
 
 
 def ready_line(tag, sha, digest=DIGEST):

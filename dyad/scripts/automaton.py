@@ -400,7 +400,7 @@ def evidence_allowed() -> bool:
 def evidence_event(repo: Path, base: str, cut: list[tuple[int, str]]) -> tuple[str | None, dict[str, str], str]:
     """#587 X5: (event, its fields, a line for the run's output) of the combined evidence of `cut` onto `base`:
     `evidence-verified` with evidence=<sha256> when the merge is clean and `check --evidence` passes;
-    `evidence-failed` with note=<the conflict, or the first FAIL line> when it is not. (None, {}, why) when the run
+    `evidence-failed` with note=<the conflict, or the first FAIL line with the test ids under it, #738> when it is not. (None, {}, why) when the run
     says nothing about the PRs — the evidence could not be taken here (a `[evidence]` line: a shallow clone, a missing
     tag), or no evidence-sha256= line was printed — which is escalated to home, never fired."""
     sha, conflict = combined_head(repo, base, cut)
@@ -413,8 +413,24 @@ def evidence_event(repo: Path, base: str, cut: list[tuple[int, str]]) -> tuple[s
         return None, {}, ((fails or lines or ["no output"])[0] + f" (exit {rc})")   # no base-dependent sha: told once
     if rc == 0 and not fails:
         return "evidence-verified", {"evidence": ev[-1]}, f"combined head {sha[:12]}, evidence {ev[-1][:12]}"
-    first_fail = (fails or [f"check --evidence exited {rc}"])[0]
+    first_fail = (failing_blocks(lines) or [f"check --evidence exited {rc}"])[0]
     return "evidence-failed", {"note": note_of(f"combined evidence at {sha[:12]}: {first_fail}")}, first_fail
+
+
+TEST_ID = ("ERROR: ", "FAIL: ")   # the lines `package.py` `suite_failures` prints under a `FAIL [Rule-12]` line (#475)
+
+
+def failing_blocks(lines: list[str]) -> list[str]:
+    """Each `FAIL [<check>]` line of an evidence run joined with the failing test ids printed on the lines under it
+    (d-work #738): `FAIL [Rule-12] tests failed (dyad/tests): ERROR: test_x (mod.Cls.test_x) — <why>; …`, so a note cut
+    at 300 characters still names the first test. A FAIL line with no ids under it is itself."""
+    out: list[str] = []
+    for line in lines:
+        if line.startswith("FAIL ["):
+            out.append(line)
+        elif line.startswith(TEST_ID) and out:
+            out[-1] += (" " if out[-1].endswith(":") else "; ") + line
+    return out
 
 
 def note_of(text: str) -> str:

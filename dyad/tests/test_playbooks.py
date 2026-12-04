@@ -437,3 +437,35 @@ class PrecedentBootstrapPlaybookTests(unittest.TestCase):
         self.assertEqual(rb.prose_blocks(text), [])
         self.assertTrue(all((c.cls, c.role) == ("read-only", "any") for c in cmds))
         self.assertIn("precedent-bootstrap", rb.core_runbooks(PKG.parent))
+
+
+FIRST_BOOT_PLAYBOOK = PKG / "playbooks" / "first-boot.md"
+FIRST_BOOT_RUNBOOK = PKG / "runbooks" / "first-boot.md"
+FIRST_BOOT_STEPS = ("report", "name", "attention", "commit-zones", "home-launcher", "home-start", "relay")
+
+class FirstBootPlaybookTests(unittest.TestCase):
+    """#728: the first-boot play-book cites its run-book and every `dmc:` record it names; the run-book parses into its
+    steps with its own section set, each step that is not read-only carries its undo and postcondition, and it passes
+    the sysadmin craft's run-book check when that craft is present."""
+    def test_playbook_cites_its_runbook_and_records(self):
+        text = FIRST_BOOT_PLAYBOOK.read_text()
+        self.assertIn("dyad/runbooks/first-boot.md", text)
+        for rec in sorted(set(re.findall(r"dmc:([a-z][a-z0-9-]*)", text))):
+            self.assertTrue((PKG / "dmc" / f"{rec}.jsonld").is_file(), rec)
+    def test_runbook_parses_into_the_steps(self):
+        text = FIRST_BOOT_RUNBOOK.read_text()
+        cmds = rb.parse_text(text)
+        self.assertEqual([c.name for c in cmds], list(FIRST_BOOT_STEPS))
+        self.assertEqual(rb.declared_sections(text), ["Report", "Name", "Attention", "Commit", "Home", "Relay"])
+        for c in cmds:
+            self.assertTrue(c.cmd, c.name)
+            if c.cls != "read-only":
+                self.assertNotIn(c.undo, ("", rb.NONE), c.name); self.assertNotIn(c.postcondition, ("", rb.NONE), c.name)
+        self.assertIn("first-boot", rb.core_runbooks(PKG.parent))
+    def test_runbook_passes_the_craft_check_when_present(self):
+        os.environ.pop("DYAD_RUNBOOKS", None)
+        guard = dyadlib.find_guard("workstation", "runbooks")
+        if guard is None or not hasattr(guard, "declared_sections"):
+            self.skipTest("no craft provides a run-book check that reads `# sections:`")
+        self.assertEqual([m for m in guard.check_runbook(FIRST_BOOT_RUNBOOK, PKG.parent) if not m.startswith("warning: ")], [])
+

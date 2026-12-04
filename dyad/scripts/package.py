@@ -153,6 +153,11 @@ means `dyad/bin/dyad` from the git root (or python3.12 dyad/scripts/package.py).
                                 <n>`), noted `mandate preference hardening-mandate, <its date>`. Refuses the
                                 preference not `on`, a row whose source is no hardening or audit run (W1), and a
                                 row past `hardening-ceiling` in flight; its Done is always asked
+  dyad dwork state <id> open --mandate-preference attention-mandate
+                                the same for a backlog row of attention work (d-work #707; dmc:attention-work,
+                                dmc:attention-due): its source a plan that runs the attention play-book or names
+                                dmc:attention-work (A1), at most `attention-ceiling` in flight; its Done is
+                                asked at the next weekly review, with the others, as one batch
   dyad dwork new|state … --land [--mirror <branch>]
                                 the verb, committed and pushed in one call (scripts/land.py; #447, child C1
                                 of plan #443): run in the tool-owned worktree `<git common dir>/dyad-land`,
@@ -1855,6 +1860,9 @@ def cmd_corroborate(before=None, after="HEAD"):
     def corroborate_git(*args, cwd=REPO):
         return subprocess.run(["git", *map(str, args)], cwd=cwd, capture_output=True, text=True,
                               env=corroborate_env(bool(skip)))
+    def unset_hooks(t):
+        r = corroborate_git("config", "--unset", "core.hooksPath", cwd=t)
+        return subprocess.CompletedProcess(r.args, 0 if r.returncode in (0, 5) else r.returncode, r.stdout, r.stderr)
     def step(name, *runs, expect=None):
         nonlocal rc
         for run in runs:
@@ -1880,6 +1888,10 @@ def cmd_corroborate(before=None, after="HEAD"):
                 lambda: corroborate_py(pkg_py, "craft", "export", CORROBORATE_CRAFT, craft_arc),
                 lambda: corroborate_py(t / "dyad" / "scripts" / "package.py", "craft", "install", craft_arc,
                                        "--dwork", CORROBORATE_DWORK, cwd=t),
+                # `install` sets core.hooksPath dyad/hooks at a checkout's top (#734); the scratch tree's one commit spans
+                # every zone, so the hook would refuse it. Unset it first, as livetest.ScratchInstalls does; the
+                # scratch guards below still judge the tree (#742). rc 5 is "not set", which is fine.
+                lambda: unset_hooks(t),
                 lambda: corroborate_git("add", "-A", cwd=t), lambda: corroborate_git(*ident, "commit", "-qm", "scratch", cwd=t)):
             step("scratch guards", lambda: corroborate_py("dyad/guards/agent/rules.py", cwd=t),
                  lambda: corroborate_py("dyad/guards/agent/vocabulary.py", cwd=t),
@@ -1950,8 +1962,16 @@ def cmd_install(target, src=None):
         # two commands would then ping-pong and neither install would be `0 changes` (Rule-11 p5).
         rows += [(c, cc.guard().version(root / "crafts" / c), source) for c in bundled if cc.unmodified(target, c) is None]
         changed += cc.record_install(target, rows)
+        # An install sets `core.hooksPath dyad/hooks` itself (Rule-11 p5) where the target is the top of a git checkout,
+        # so nothing it prints reads as a command for the operator to run (d-work #734); any other target keeps the hint.
+        top = subprocess.run(["git", "-C", str(target), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                             env=dyadlib.git_env())
+        hooked = top.returncode == 0 and hostadapter.resolve(Path(top.stdout.strip())) == target and subprocess.run(
+            ["git", "-C", str(target), "config", "core.hooksPath", "dyad/hooks"], capture_output=True,
+            env=dyadlib.git_env()).returncode == 0
         print(f"installed into {target}: {changed} changes" + (f"; bundled: {', '.join(bundled)}" if bundled else "")
-              + (f"; from {source}" if src is not None else "") + f"; run: git -C {target} config core.hooksPath dyad/hooks")
+              + (f"; from {source}" if src is not None else "")
+              + ("; hooks: core.hooksPath dyad/hooks" if hooked else f"; run: git -C {target} config core.hooksPath dyad/hooks"))
         return 0
     finally:
         if tmp:
@@ -2106,10 +2126,12 @@ def append_provenance(rid, entries, today, fresh=False):
 # entry `<date> Y plan (mandate preference <key>)`, which the plan gate reads as a plan-`Y`, and its record's entry the
 # words that grant the mandate, copied from the record the instance's preference description names
 # (`granted: d-work #<id> entry <n>`), noted `mandate preference <key>, <the grant's date>` (Rule-7 property 4).
-MANDATE_PREFERENCES = {"hardening-mandate": "hardening-ceiling"}   # the key, and the tunable that bounds its rows in flight
+MANDATE_PREFERENCES = {"hardening-mandate": "hardening-ceiling",   # the key, and the tunable that bounds its rows in flight
+                       "attention-mandate": "attention-ceiling"}   # #707: attention work (dmc:attention-work)
 GRANTED = re.compile(r"granted: d-work #(\d+) entry (\d+)")
 HARDENING_RUN = re.compile(r"incident-hardening")                  # a plan that runs the incident-hardening play-book
 AUDIT_RUN = re.compile(r"playbooks/audit\.md|audit play-book")      # a plan that runs the audit play-book
+ATTENTION_RUN = re.compile(r"playbooks/attention\.md|attention play-book|dmc:attention-work")   # #707: A1's run
 MANDATE_BACKLOG = re.compile(r"\bY backlog \(mandate #(\d+)\)")
 
 
@@ -2138,29 +2160,52 @@ def preference_grant(key: str, root: Path):
     return gid, got[0]["text"], got[0]["date"]
 
 
-def hardening_source(rows, r, root: Path) -> bool:
-    """dmc:hardening-work W1, read mechanically: the row was carried by a hardening run (`Y backlog (mandate #N)`, plan N
-    running the incident-hardening play-book), or its refs name a row whose plan ran the incident-hardening or the audit
-    play-book."""
+def run_source(rows, r, root: Path, carried: tuple, referred: tuple) -> bool:
+    """A mandate class's source criterion, read mechanically: the row was carried by a run (`Y backlog (mandate #N)`,
+    plan N matching one of `carried`), or its refs name a row whose plan matches one of `referred`."""
     import dyadlib
     plans = dyadlib.instance(root) / "d-work" / "plans"
     def plan(i, pattern):
         f = plans / f"{i}.md"
         return f.is_file() and bool(pattern.search(f.read_text(encoding="utf-8", errors="ignore")))
     first = (r.disposed or "").split(";")[0]
-    if (m := MANDATE_BACKLOG.search(first)) and plan(int(m.group(1)), HARDENING_RUN):
+    if (m := MANDATE_BACKLOG.search(first)) and any(plan(int(m.group(1)), p) for p in carried):
         return True
     words, refs = (r.refs or "").split(), set()
     for i, w in enumerate(words):   # `PR #9` names a pull request, never a row
         if (m := re.fullmatch(r"#?(\d+)", w)) and not (i and words[i - 1] == "PR") and int(m.group(1)) in rows:
             refs.add(int(m.group(1)))
     refs.discard(r.id)
-    return any(plan(i, HARDENING_RUN) or plan(i, AUDIT_RUN) for i in sorted(refs))
+    return any(plan(i, p) for i in sorted(refs) for p in referred)
+
+
+def hardening_source(rows, r, root: Path) -> bool:
+    """dmc:hardening-work W1, read mechanically: the row was carried by a hardening run (`Y backlog (mandate #N)`, plan N
+    running the incident-hardening play-book), or its refs name a row whose plan ran the incident-hardening or the audit
+    play-book."""
+    return run_source(rows, r, root, (HARDENING_RUN,), (HARDENING_RUN, AUDIT_RUN))
+
+
+def attention_source(rows, r, root: Path) -> bool:
+    """#707, dmc:attention-work A1, read mechanically: the row was carried by a plan that runs the attention play-book or
+    names `dmc:attention-work` as its mandate scope's class, or its refs name a row whose plan ran the attention
+    play-book. A2–A4 (reach, surface, acts) are judged when the row is planned, never here."""
+    return run_source(rows, r, root, (ATTENTION_RUN,), (ATTENTION_RUN,))
+
+
+# each mandate preference's own class check and the words its refusal names (#707, plan P1)
+MANDATE_SOURCES = {
+    "hardening-mandate": (hardening_source, "hardening work by its source (dmc:hardening-work W1): its first entry names "
+                          "no hardening run, and its refs no row whose plan ran the incident-hardening or the audit play-book"),
+    "attention-mandate": (attention_source, "attention work by its source (dmc:attention-work A1): its first entry names "
+                          "no attention run, and its refs no row whose plan ran the attention play-book"),
+}
 
 
 def mandate_preference_open(rows, r, state: str, key: str, root: Path):
     """(entry, provenance entries) for opening backlog row `r` under the mandate preference `key` (#692), or exit with
-    the refusal: the key, the transition, the value `on`, dmc:hardening-work W1 and the ceiling, in that order, each
+    the refusal: the key, the transition, the value `on`, the key's own class source (MANDATE_SOURCES: hardening's W1,
+    attention's A1, #707) and the ceiling, in that order, each
     before any write. `root` holds the preferences and the instance."""
     import dyadlib
     rid = r.id
@@ -2171,9 +2216,9 @@ def mandate_preference_open(rows, r, state: str, key: str, root: Path):
     value = (dyadlib.preference(key, root) or "off").strip()
     if value != "on":
         sys.exit(f"refused: preference {key} is {value!r}; the mandate stands only while it is `on` (#692)")
-    if not hardening_source(rows, r, root):
-        sys.exit(f"refused: #{rid} is not hardening work by its source (dmc:hardening-work W1): its first entry names no "
-                 f"hardening run, and its refs no row whose plan ran the incident-hardening or the audit play-book")
+    source, why = MANDATE_SOURCES[key]
+    if not source(rows, r, root):
+        sys.exit(f"refused: #{rid} is not {why}")
     ceiling = dyadlib.tunable(MANDATE_PREFERENCES[key], root)
     tag = f"({mandate_preference_entry(key).split(' (', 1)[1]}"
     inflight = sorted(x.id for x in rows.values() if x.id != rid and x.state in ("open", "planned", "blocked")
@@ -2322,6 +2367,12 @@ def cmd_dwork(a):
         # d-work #133: `;` joins `disposed` entries (Rule-3 Ledger); inside the text it splits one
         # disposition in two (#67, #100). The Operator's words go verbatim to provenance (Rule-7).
         sys.exit("refused: -d text contains ';', which separates disposed entries; use ',' or '—'")
+    if d is not None and re.match(r"\d{4}-\d{2}-\d{2}\b", d.strip()):
+        # d-work #747 (fix B): the verb stamps the UTC date itself, so a dated -d would write the date twice,
+        # a `disposed` entry the fence fails only at push; refused before any write
+        undated = re.sub(r"^(?:\d{4}-\d{2}-\d{2}\s*)+", "", d.strip())
+        sys.exit(f"refused: -d opens with a date; the verb stamps today's date itself — give the entry without it "
+                 f"(-d {undated!r})")
     for flag in ("-d", "-r", "--relayed-via"):
         if any(c in vals.get(flag, "") for c in "\r\n"):
             # #191: -d lands unfenced in the row and in a record heading, where a line break forges structure
@@ -2433,6 +2484,25 @@ def cmd_dwork(a):
         check = "--check" in bare
         if rid not in rows: sys.exit(f"no row {rid}")
         r = rows[rid]; disposed, refs = r.disposed, r.refs
+        if said is not None and d is not None:
+            # #737: a quoted answer checked against the row's board `question`, for an entry with no phase (a phased one
+            # is checked by `board advance`); no board entry, no check. A warning only: the entry is written as told
+            bp = dyadlib.instance(REPO) / "d-work" / "board" / f"{rid}.md"
+            bf = dyadlib.load_guard("agent", "board").parse(bp.read_text(errors="replace"))[0] if bp.is_file() else None
+            if bf is not None and not bf.get("phase"):
+                for line in dyadlib.quote_problems(said, [bf["question"]] if bf.get("question") else []):
+                    print(line, file=sys.stderr)
+        pv = dyadlib.load_guard("agent", "provenance"); rec = pv.store(REPO) / f"{rid}.md"
+        held = len(pv.parse(rec.read_text(encoding="utf-8"))) if rec.is_file() else 0   # the record's entries before this call
+        if "--after-entry" in vals:
+            # #739: the caller states the count of the record it read, so a repeated answer (equal words) is told from a
+            # replay by the count, never by the words; a record that moved past that count is refused before any write
+            after = vals["--after-entry"]
+            if not after.isdigit():
+                sys.exit(f"refused: --after-entry {after!r} is not a count of entries (#739)")
+            if held != int(after):
+                sys.exit(f"refused: #{rid}'s record holds {held} entries, not the {after} --after-entry read; read it "
+                         f"again (#739)")
         slug = vals.get("--slug")
         if slug is not None:   # #622: written once, on a row that holds none and is not terminal; the same slug changes nothing
             if r.slug and r.slug != slug:
@@ -2579,7 +2649,7 @@ def cmd_dwork(a):
             print(f"ok {rid}: {r.state} -> {state}" + (f", entries {', '.join(k for k, _, _ in entries)}" if entries else "")
                   + (f", {len(decided)} decision line(s)" if decided else "")
                   + " (--check: nothing written)"); return 0
-        print(f"{rid}: {state}"); return 0
+        print(f"{rid}: {state}" + (f" (entry {held + len(entries)})" if entries else "")); return 0   # #739: the count to pass next
     if verb == "retire":
         # #290: the retirement form. `archived` is the board's one terminal exit and had been used 0 times in
         # 280 rows, because the table gave `backlog` only `open`: 75 rows could not be retired without being
@@ -2785,6 +2855,8 @@ if __name__ == "__main__":
         sys.exit(dyadlib.load_module(PKG / "scripts" / "playbook_profile.py", "dyad_playbook_profile").main(a[2:], REPO))
     if a and a[0] == "precedent":   # #645: read-only, the blind two-reader labelling (scripts/precedent.py)
         sys.exit(dyadlib.load_module(PKG / "scripts" / "precedent.py", "dyad_precedent").main(a[1:], REPO))
+    if a[:1] == ["attention"] and a[1:2] and a[1] in ("goals", "goal", "focus", "order"):   # #705: scripts/strategy.py
+        sys.exit(dyadlib.load_module(PKG / "scripts" / "strategy.py", "dyad_strategy").main(a[1:], REPO))
     if a and a[0] == "attention":   # #700: the attention ledger, the aggregate desk (scripts/attention.py)
         sys.exit(dyadlib.load_module(PKG / "scripts" / "attention.py", "dyad_attention").main(a[1:], REPO))
     if a and a[0] == "board":

@@ -1,7 +1,7 @@
 # Play-book: port (install and port between dyad systems; core craft, `dyad-operator`; #353)
 
 A play-book (vocabulary, Rule-3) for moving a craft between an **authoring** system that releases it
-(`pltrinh1122/dyad-system` for the core) and the systems that run it: every move is one recorded command,
+(`The-Dyad-Practice-Commons/the-dyad-system` for the core) and the systems that run it: every move is one recorded command,
 never a sync, and nothing is mirrored (`dyad/rules/RULE-2-no-self-ratify.md`). Its steps are `dyad/runbooks/port.md`, run by
 `dyad runbook run port <step>`, each leaving an event in `<runbooks>/events/port.jsonl`. What an install writes is
 Rule-11 property 2's (`dyad/rules/RULE-11-distribution-structure.md`); a receiving system's upgrade order is
