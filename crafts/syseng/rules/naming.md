@@ -131,7 +131,9 @@ ledger records `Y plan` and `Y done`. Do not use "bond" for the pair: dyad-bond 
 the ecosystem names `README.md`, `LICENSE`, `CLAUDE.md` and `CHANGELOG.md`, which tools outside this system expect
 spelled so; and `RULE-<n>-<slug>.md`, `VERSION`, `MANIFEST.md`, `CRAFT.md`, `VOCABULARY.md`,
 `PREFERENCES.md`, `MANDATES.md`, `INCIDENTS.md`, `LEDGER.md` (rendered), `BUNDLE.md`, `INFRASTRUCTURE.md`,
-`REGISTRY.md`. Renaming them would move about 1,250 references and the patterns guards match; a rename is its own
+`REGISTRY.md`; and a template seed named for the `README.md` it becomes, `<store>-README.md`
+(`dyad/templates/rows-README.md`, `crafts/sysadmin/templates/events-README.md`), which an install copies to that
+`README.md` (dyad-system #714). Renaming them would move about 1,250 references and the patterns guards match; a rename is its own
 later d-work. Python class names and constants, and environment variables (`DYAD_<NAME>`), keep Python's and the
 shell's conventions. An ISO 8601 basic UTC stamp keeps its `T` and `Z` (`20261102T182557Z`, the inbox's
 message names), because that standard defines the designators' case (L1 below).

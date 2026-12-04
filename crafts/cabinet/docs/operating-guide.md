@@ -289,6 +289,30 @@ questions (`in <system>/<unit>`) and matters in flight (`Coming: in-flight <n>`)
 - a question asked without being recorded on its board is invisible here too, an incident as before;
 - nothing from the central repository is copied into a public store.
 With no clone named, every desk reads as before.
+The view also shows where you sit (dyad-system #703). Each system's `paired-units` preference is a desk, synced as a
+reference to that preference at a commit; a pairing no one system can hold — a unit of a system that keeps no preference
+of its own — is recorded by `dyad attention pair <system>/<unit> --ref <path>@<commit>` (`--drop` to remove it), the ref
+the record of your words, and refused for a system that keeps the preference, since that preference is the authority.
+The header counts the desks, and a `drift:` line names any system whose preference and ledger disagree, saying the
+preference stands. Routing never reads the ledger: a question is still asked where the route table says. Each checkout
+registers once at its first sync, and every sync replays the board since its last one, so a question asked and answered
+between two syncs is still logged; the home's `session touch` and `board resume` say so when its checkout names no clone.
+
+**Your outstanding questions, in one place, one kind at a time (dyad-system #706).** Every question the home asks you
+is recorded on its board before it is asked, with one line each of what the matter is, why it matters and how it is
+being handled, and the strongest counter with its reconciliation. You read them without scrolling back:
+- `dyad board cards` prints one card per question — its exact `Y/N` line to answer with, the unit whose chat holds it,
+  WHAT, WHY and HOW, the counter, and pointers to the row, plan, PR and evidence; `--full` prints the same in chat.
+- Under the preference `question-page: on` the home also publishes those cards as one private page, updated after
+  each question is asked or answered, and gives you its link once; otherwise the closing line ends with
+  `details: dyad board cards` while a question is open.
+- The home asks in the order the next-best disposition gives (`dmc:next-best-disposition`): a question that waits on
+  another's answer is not asked yet and is counted in Coming as `gated <n>`, its predecessor named on its card; a
+  destructive or release question, or a large Done, is asked alone; the rest come in batches of one kind, at most
+  `open-kinds-max` kinds at once (default 2), and the ones past that are counted as `deferred <n>`. Nothing waits
+  to start because of this: it bounds what you are asked, never what is worked.
+- You answer in chat, as before. The page holds no `Y`; it is a copy of the board, and an answer typed anywhere else
+  is not a disposition.
 
 ## 9. Opening a host desk (dyad-system #531)
 You work on more than one machine — a Linux workstation, a MacBook — and your cos is a cloud session bound to
@@ -400,6 +424,14 @@ the hold-up is the dependency order or a decision waiting on you, neither helps.
 When a solo is not slow but gone, adding units is the wrong answer; whether the home takes its claimed act over is
 `dmc:takeover` (§2, Take over or wait).
 
+**Before Step 0: who executes a planned row** (`dmc:executor-unit`, dyad-system #732). The charters' fences, read
+against the files a plan touches and the acts it names, decide who executes it, before any question of how many units
+or which session: the requester, when its own fence covers the whole plan; one other unit, when one fence does; a
+split by lane, one unit per lane, when no one fence covers it all; a charter gap, when a path lies in no fence, its
+lane going to the unit that last wrote it while you are asked the charter edit; or a new unit, when no charter's
+domain covers a lane, which `dmc:unit-lifecycle` then decides. The home is never the executor (§2). The record
+informs; every charter edit and every unit opened stays yours (§5).
+
 **Step 0: find what is holding the work up.** The board's `waiting-on` field and its age already show this (§2).
 Concurrency only helps with the last of these four:
 
@@ -489,3 +521,10 @@ criteria it decides by (D1–D5):
 7. **The claim is measured, or it is not claimed** (D5). The d-work trace measures your waiting time; a count of the
    replies you are shown per disposition you give measures attention, read before and after the automaton and the
    orchestrating solo. Until that count exists, items 5 and 6 are stated, not verified.
+8. **Your goals order what reaches you; your mood moves it and fades** (the core's `dmc:attention-strategy`, play-book
+   `dyad/playbooks/attention.md`, #705). Your cos puts what is owed first: a live defect, a promise. Then it ranks what
+   it shows or proposes by the goal each item serves, long-term then intermediate, and today's focus reorders within a
+   goal and halves each day unless you restate it. Your goals are your words, entered only when you name one, and
+   kept in your central repository (or `preferences-corpus/ATTENTION.md`, which is public). Every other record names a
+   goal by its id, `G<n>`. Each weekly grooming shows your goals' review dates and how many recommendations you took
+   up, by goal: a proxy for the strategy, not a measure of your attention.

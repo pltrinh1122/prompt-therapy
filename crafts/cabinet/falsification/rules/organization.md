@@ -388,3 +388,36 @@ title to its unit name, the form that rule states. No Agent Rule is touched: Rul
 one change-log row per call) and Rule-16's presence store (never deleted) are read, never changed.
 
 Disposition: see ledger #669.
+
+## Amendment — dyad-system #732 (2026-11-15: who executes a planned row)
+**Claim (the operator's prompt, provenance #732 entry 1, "evaluate whether this should be performed by the other unit
+or this unit. update the `dmc` for recommendations"; intent-`Y` and plan-`Y` in batch with #731):** one inference record,
+`dmc/executor-unit.jsonld`, home the Guide's §11 ahead of Step 0, decides who executes a planned row from the charters'
+fences against the plan's files and acts: the requester, one other unit, a split by lane, a charter gap, or a new
+unit, in that order, its default the charter gap. The home is never an outcome. Placed in this craft and not the core,
+which the plan states: its inputs are this craft's terms (charter, fence, function; `dmc:term-home`), and it sits
+between `charter-fence`, which judges a unit's row after it is given, and `unit-lifecycle`, which reads "which
+charter's domain and fence cover the work" as its input.
+
+| # | Attack | Result | Survivor |
+|---|--------|--------|----------|
+| X1 | `charter-fence` already decides this. | **Refuted** | It judges one unit's row against that unit's own fence once the row is given to it; nothing chose the unit first. |
+| X2 | `unit-lifecycle` already decides this. | **Refuted** | Its input is which charter covers the work; this record is how that input is read, lane by lane, from the plan's files. It then decides the session. |
+| X3 | Giving a gap path to the unit that last wrote it widens a charter silently. | **Survives, scoped** | The same batch asks the charter edit, and the unit's own `charter-fence` reads the path as `escalate`, so the gap is shown twice and settled by you. |
+| X4 | The requester should always execute, so the asker owns the result. | **Refuted** | A requester working outside its fence breaches its own charter: #731's requester, communicate, writes only `site/` and README drafts. |
+| X5 | A core record would serve a flat system too. | **Refuted** | A flat system has one unit, so there is no one to choose. |
+| X6 | The effects are wrong: a wrong split costs more than a question. | **Survives, scoped** | A wrong `requester`, `one-unit` or `split` is caught at the unit by `charter-fence`'s escalation, one question, so they settle (`dmc:precedent-scope`); a gap and a new unit ask. |
+
+**First case, #731:**
+- Its rule and record paths are inside counsel's fence; its guard and test paths (`crafts/chronicle/guards/`,
+  `/tests/`) are inside no fence, since the engineer's lists only `dyad/` paths.
+- Its requester, communicate, covers none of them, and the home is excluded.
+- The record reads a charter gap: counsel takes the rule lane, the engineer, whose done rows last wrote crafts' guards
+  (#682, #723), takes the guard lane, and the engineer's charter edit naming `crafts/<craft>/guards/` and `/tests/`
+  is asked as its own preferences question.
+- That matches the split the operator accepted, and adds the question no one had asked.
+
+**Survivor:** the record and the Guide's §11 paragraph. `VERSION` 0.8.0 → 0.9.0, a new record. It lands after #719's
+cut, which tags `cabinet-v0.8.0`.
+
+Disposition: see ledger #732.
