@@ -66,7 +66,7 @@ built on.
    account of why the row exists stays in the mandate's plan file (#290). The same holds of the
    entry that closes it, the mandate's done-`Y` words under the same note (#422), and of a carried
    `backlog` row's entry 1 (Rule-3, Ledger), the words of the plan-`Y` whose play-book prescribed it (#574). A row a mandate preference opens from `backlog`
-   (Rule-3, Scope: `hardening-mandate`) gains, as the entry for that transition, the operator's words that granted the
+   (Rule-3, Scope: `hardening-mandate`, `attention-mandate`) gains, as the entry for that transition, the operator's words that granted the
    preference — the entry the instance's description of the key names as `granted: d-work #<id> entry <n>` — copied
    verbatim and noted `mandate preference <key>, <the grant's date>`, the date the grant's, for the reason an accreted
    row's note carries its mandate's date (#692). A row a done-`Y` archives under `retires` (Rule-3,
@@ -103,7 +103,8 @@ Rule-11's runner as `agent/provenance`). Its two checks are split by what a fail
   entries not numbered from 1 without gaps; an unknown `kind`; a missing or unterminated fenced
   body; a `disposition` count that differs from the row's `disposed` count (property 5); a credential
   shape in any body (property 2's residue: `gh[pousr]_…`, `github_pat_…`, an Anthropic API key `sk-ant-…`, a PEM
-  private-key header, an `Authorization:` bearer or token value); any tracked `*.jsonl` under the d-work store; and a
+  private-key header, an `Authorization:` bearer or token value, a calendar id `…@group.calendar.google.com` or
+  `…@import.calendar.google.com`, #740); any tracked `*.jsonl` under the d-work store; and a
   row with no record that the instance does not name in `<instance>/provenance_legacy.local.txt`.
   That list holds the rows that predate enforcement, one `<id> <n> <reason>` per line, n the
   dispositions the row held whose words were never written (property 3 forbids writing them now): a
@@ -152,6 +153,7 @@ d-work trace writes of a transcript, 2026-11-05 (d-work #606, stating #592); see
 amendment #606. Enforcement's alarm comes at the next ledger push's
 stores check, in the automaton sweep, in place of a twice-daily scheduled sweep 2026-11-06 (d-work #617); see
 `../falsification/rules/rule-14-system-infrastructure.md`, amendment #617. Property 4 and Enforcement gain the mandate preference's entry 2026-11-12 (d-work #692): a row opened from
-`backlog` under `hardening-mandate` has no prompt of its own; see `../falsification/rules/rule-3-d-work.md`, amendment #692.
+`backlog` under `hardening-mandate` has no prompt of its own; see `../falsification/rules/rule-3-d-work.md`, amendment #692. Property 4 names the second mandate preference, `attention-mandate`,
+2026-11-14 (d-work #707); see `../falsification/rules/rule-3-d-work.md`, amendment #707. Enforcement's credential shapes gain the calendar id 2026-11-16 (d-work #740): the attention calendar's binding is private, and an id pasted into a prompt would otherwise be recorded verbatim; see `../falsification/rules/rule-3-d-work.md`, amendment #740.
 
 Set: System Requirements.

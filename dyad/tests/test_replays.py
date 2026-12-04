@@ -65,7 +65,8 @@ def evidence_by_tree(repo, sha):
 class Replays(unittest.TestCase):
     def setUp(self):
         e = unittest.mock.patch.dict(os.environ, {"DYAD_INSTANCE": INST, "DYAD_SESSION": HOME,
-                                                  "CLAUDE_CODE_SESSION_ID": "59cec502-replay", "GITHUB_ACTIONS": ""})
+                                                  "CLAUDE_CODE_SESSION_ID": "59cec502-replay", "GITHUB_ACTIONS": "",
+                                                  "AUTOMATON_EVIDENCE_SANDBOX": ""})
         e.start(); self.addCleanup(e.stop)
         seed = SCRATCH.copy(False)
         top = SCRATCH.mkdtemp(); moved = top / "seed"; seed.rename(moved)

@@ -41,7 +41,10 @@ def hermetic_clone() -> Path:
     cut or fetched yet (`main` read red from a release cut until its tag, #526). #505's refusal of a clone that
     lacks the tag stays covered by test_bootstrap's own worlds."""
     d = SCRATCH.mkdtemp() / "clone"
-    subprocess.run(["git", "clone", "-q", "--local", str(PKG.parent), str(d)], check=True, capture_output=True, env=dyadlib.git_env())
+    # #747 (fix D): `--local` hardlinks the objects, which fails with "Invalid cross-device link" wherever the scratch
+    # root and the repository sit on different filesystems; `--no-hardlinks` copies them and needs no shared mount
+    subprocess.run(["git", "clone", "-q", "--local", "--no-hardlinks", str(PKG.parent), str(d)], check=True, capture_output=True,
+                   env=dyadlib.git_env())
     bs = dyadlib.load_module(PKG / "scripts" / "bootstrap.py", "bootstrap")
     v = bs.expected_core_release(d)
     if v and not bs.has_tag(d, bs.core_tag(v)):
@@ -188,7 +191,7 @@ class PackageTests(livetest.LiveCase):
                             "dyad.tests.test_playbooks"], capture_output=True, text=True,
                            env={k: v for k, v in os.environ.items() if k != "DYAD_NO_NESTED_TESTS"})
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("[Rule-12] dyad.tests.test_playbooks: Ran 36 tests OK", r.stdout)   # 4 + the d-work trace play-book's 4 (#213) + the audit play-book's 4 (#223; #619 moved the survey test to test_audits) + the d-work play-book's 6 (#309) + the port play-book's 3 (#353) + the release play-book's 4 (#493) + the backlog-groom play-book's 5 (#625) + the play-book-optimize play-book's 3 (#642) + the precedent-bootstrap play-book's 3 (#645)
+        self.assertIn("[Rule-12] dyad.tests.test_playbooks: Ran 39 tests OK", r.stdout)   # 4 + the d-work trace play-book's 4 (#213) + the audit play-book's 4 (#223; #619 moved the survey test to test_audits) + the d-work play-book's 6 (#309) + the port play-book's 3 (#353) + the release play-book's 4 (#493) + the backlog-groom play-book's 5 (#625) + the play-book-optimize play-book's 3 (#642) + the precedent-bootstrap play-book's 3 (#645) + the first-boot play-book's 3 (#728)
         # the target only, never the whole root: `cmd_tests` prints one `[Rule-12] … Ran` line for one
         # dotted target, where a rootful run prints one per test root (six as this repo stands). #186
         # replaced `assertNotIn("Ran 479", …)`: 479 was a whole-root total from an older tree, and the
@@ -725,6 +728,20 @@ class PackageTests(livetest.LiveCase):
             with self.subTest(args=r.args[3:]):
                 self.assertNotEqual(r.returncode, 0); self.assertIn("contains ';'", r.stderr)
         self.assertIn("state: open\n", rows.joinpath("1.md").read_text()); self.assertFalse(rows.joinpath("3.md").exists())
+    # d-work #747 (fix B): the verb stamps the date, so a dated -d wrote it twice and the fence failed it only at push
+    def test_dwork_refuses_a_disposition_text_that_opens_with_a_date(self):
+        d, rows = self.dwork_repo()
+        prov = d / "inst" / "d-work" / "provenance"
+        before = sorted(p.name for p in prov.iterdir()) if prov.is_dir() else []
+        for r in (self.dwork_state(d, "1", "planned", "-d", "2026-11-16 Y plan", "--said", "Y"),
+                  self.dwork_new(d, "three", "--backlog", "-d", "2026-11-16 2026-11-16 Y-plan", "--said", "Y")):
+            with self.subTest(args=r.args[3:]):
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn("opens with a date", r.stderr); self.assertIn("'Y", r.stderr)
+        self.assertIn("state: open\n", rows.joinpath("1.md").read_text()); self.assertFalse(rows.joinpath("3.md").exists())
+        self.assertEqual(sorted(p.name for p in prov.iterdir()) if prov.is_dir() else [], before)
+        r = self.dwork_state(d, "1", "planned", "-d", "Y plan", "--said", "Y")   # the undated form still records
+        self.assertEqual(r.returncode, 0, r.stderr)
     def test_dwork_new_never_takes_a_flag_as_title(self):
         """#133 wrote `--backlog` as a title; #191 parses flags by position, so a flag before the title is a
         flag, and a flag before the verb is refused rather than read as the title (the title is immutable)."""
@@ -1305,7 +1322,7 @@ class PackageTests(livetest.LiveCase):
         sys.path.insert(0, str(PKG / "scripts")); import dyadlib
         pv = dyadlib.load_guard("agent", "provenance")
         d, rows = self.dwork_repo(); rec = rows.parent / "provenance"
-        ref = "run 41331223332 approved by pltrinh1122 at 2026-11-01T17:02:09Z"
+        ref = "run 41331223332 approved by octo-operator at 2026-11-01T17:02:09Z"
         for args, msg in ((("-d", "Y plan", "--said-ref", "Y"), "--said-ref is `run <id> approved by"),
                           (("-d", "Y plan", "--said", "Y", "--said-ref", ref), "not both")):
             r = self.dwork_state(d, "1", "planned", *args)
@@ -1392,12 +1409,43 @@ class PackageTests(livetest.LiveCase):
                 self.assertNotEqual(r.returncode, 0); self.assertIn(msg, r.stderr); self.assertNotIn("Traceback", r.stderr)
         self.assertEqual({p.name: p.read_text() for p in rows.glob("*.md")}, before, "nothing written")
         self.assertFalse((rows.parent / "provenance").exists())
+    def test_dwork_state_warns_on_a_quote_its_board_question_does_not_hold(self):
+        """#737: a quoted answer to an entry with no phase is checked against the board's `question`; a mismatch prints
+        the warning and the entry is still written."""
+        d, rows = self.dwork_repo()
+        board = rows.parent / "board"; board.mkdir()
+        board.joinpath("1.md").write_text("holder: h\nquestion: Y/N: proceed with #1 as planned?\n")
+        said = d / "said.txt"
+        for quote, warned in (("Y/N: proceed with #1 as planned?", False), ("Y/N: Done with #9?", True)):
+            with self.subTest(quote=quote):
+                said.write_text(f"> {quote}\nY\n")
+                r = self.dwork_state(d, "1", "planned", "-d", "Y plan", "--said-file", str(said))
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual("quoted question not asked and outstanding" in r.stderr, warned, r.stderr)
+        self.assertEqual(rows.joinpath("1.md").read_text().count("Y plan"), 2)
     def test_dwork_state_accepts_open_to_planned(self):
         d, rows = self.dwork_repo()
         r = self.dwork_state(d, "1", "planned", "-d", "Y plan", "--said", "Y")
         self.assertEqual(r.returncode, 0, r.stderr); self.assertIn("1: planned", r.stdout)
         text = rows.joinpath("1.md").read_text()
         self.assertIn("state: planned", text); self.assertIn("Y plan", text)
+    def test_dwork_state_after_entry_records_a_repeated_answer_and_names_the_entry(self):
+        """#739: `--after-entry <n>` keys on the record's count the caller read: a repeated `Y plan` with the same words
+        records when the count matches, the success line names the entry written, and a stale count is refused before
+        any write."""
+        d, rows = self.dwork_repo()
+        r = self.dwork_state(d, "1", "planned", "-d", "Y plan", "--said", "Y")
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertIn("1: planned (entry ", r.stdout)
+        n = int(r.stdout.strip().rsplit("entry ", 1)[1].rstrip(")"))
+        r = self.dwork_state(d, "1", "planned", "-d", "Y plan", "--said", "Y", "--after-entry", str(n))
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertIn(f"(entry {n + 1})", r.stdout)
+        self.assertEqual(rows.joinpath("1.md").read_text().count("Y plan"), 2)
+        before = {q.name: q.read_text() for q in rows.parent.rglob("*.md")}
+        for after, msg in ((str(n), f"holds {n + 1} entries, not the {n}"), ("x", "is not a count")):
+            with self.subTest(after=after):
+                r = self.dwork_state(d, "1", "planned", "-d", "Y plan", "--said", "Y", "--after-entry", after)
+                self.assertNotEqual(r.returncode, 0); self.assertIn(msg, r.stderr); self.assertNotIn("Traceback", r.stderr)
+        self.assertEqual({q.name: q.read_text() for q in rows.parent.rglob("*.md")}, before, "nothing written")
     # projector registry (crafts/sysarch/rules/projection.md p4; #160): discovered over the core's dyad/scripts/project_*.py
     # (keyed dyad-operator/<surface>, #378) and crafts/*/projectors/, the generated projections/ pattern
     def test_project_list_prints_discovered_registry(self):
@@ -1528,6 +1576,46 @@ class FailingLinesTests(unittest.TestCase):
         self.assertEqual(pkg.failing_lines(""), [])
         self.assertLessEqual(len(pkg.failing_lines("\n".join(f"FAIL {i}" for i in range(20)))), 6)
 
+class HermeticCloneTests(unittest.TestCase):
+    """#747 (fix D): the suite's clone fixture copies objects, so it works where the scratch root and the repository sit
+    on different filesystems (a hardlink cannot cross one: `Invalid cross-device link`, every evidence run `fail=1`)."""
+    def test_the_fixture_clones_without_hardlinks(self):
+        seen = []
+        class Stop(Exception): pass
+        def fake(argv, *a, **k):
+            seen.append(list(argv)); raise Stop
+        with unittest.mock.patch.object(subprocess, "run", fake), self.assertRaises(Stop):
+            hermetic_clone()
+        self.assertEqual(seen[0][:3], ["git", "clone", "-q"]); self.assertIn("--no-hardlinks", seen[0])
+
+class CorroborateScratchHooksTests(unittest.TestCase):
+    def test_the_scratch_commit_runs_with_the_hooks_path_unset(self):
+        """#742: since #734 `install` sets core.hooksPath dyad/hooks, and the pre-commit hook refused the scratch
+        repository's one commit of every zone (row #738's notice). The scratch install unsets it after the installs
+        and before `git add`/`commit`, and a hooks path that was never set (rc 5) is no failure."""
+        pkg = load_package()
+        calls = []
+        def run(argv, **kw):
+            calls.append([str(a) for a in argv])
+            rc = 5 if argv[:3] == ["git", "config", "--unset"] else 0
+            return subprocess.CompletedProcess(argv, rc, " 0 changes\n", "")
+        with unittest.mock.patch.object(pkg, "_git", return_value="0" * 40), \
+             unittest.mock.patch.object(pkg, "corroborate_suite_skip", return_value=None), \
+             unittest.mock.patch.object(pkg.subprocess, "run", side_effect=run), \
+             contextlib.redirect_stdout(io.StringIO()) as out:
+            rc = pkg.cmd_corroborate()
+        self.assertEqual(rc, 0, out.getvalue())
+        self.assertIn("ok   [corroborate] scratch install", out.getvalue())
+        at = lambda pred: next(i for i, c in enumerate(calls) if pred(c))
+        unset = at(lambda c: c[:4] == ["git", "config", "--unset", "core.hooksPath"])
+        craft_install = at(lambda c: "craft" in c and "install" in c and "--dwork" in c)
+        add = at(lambda c: c[:3] == ["git", "add", "-A"])
+        commit = at(lambda c: c[0] == "git" and "commit" in c)
+        self.assertLess(craft_install, unset)
+        self.assertLess(unset, add)
+        self.assertLess(add, commit)
+
+
 class UtcDateTests(PackageTests):
     """#592 R-b: every date `dwork new` and `dwork state` write is UTC's, whatever the host's local day (the row and
     provenance helpers are PackageTests', whose own tests `_split` has moved to its numbered classes)."""
@@ -1579,43 +1667,42 @@ class BundledCraftTests(unittest.TestCase):
         through `dyadlib.guard_files()`, and one setting it `False`/omitting it is not. Measured
         against the craft stripped of whatever declaration it ships today, never against absolute
         membership of the tree as it stands, so the case holds whether no craft, one craft or every
-        craft here declares itself bundled (d-work #114)."""
+        craft here declares itself bundled (d-work #114).
+
+        The declarations are toggled in a scratch copy of the crafts' guards, never in the live tree
+        (d-work #747, fix E): the suite runs its classes in parallel children, and a live rewrite let
+        `InstallFromTests` read `cabinet` as bundled for the moment it was declared — the `'cabinet', `
+        (eleven characters) its assertEqual diff showed in about two of three runs. The live tree is
+        only read: its executed reading equals the text reading of an unmodified copy."""
         crafts = dyadlib.craft_dirs()
         if not crafts:
             self.skipTest("no Tended craft in this tree")
-        guards = sorted((crafts[0] / "guards").glob("*.py"))
-        if not guards:
+        if not sorted((crafts[0] / "guards").glob("*.py")):
             self.skipTest(f"{crafts[0].name} ships no guard module")
-        target, name = guards[0], crafts[0].name
-        originals = {py: py.read_text() for py in guards}   # every module of this craft: its declaration may live in any of them
-        bare = {py: "".join(l for l in t.splitlines(keepends=True) if not l.startswith("BUNDLED_WITH_CORE")) for py, t in originals.items()}
-
-        def fresh():
-            """`dyadlib.load_module` caches by name, as it should — two loaders of one file must
-            share a module. A test that rewrites the file on disk is the one caller that needs the
-            cache dropped, so it drops it here rather than weakening the loader."""
-            for key in [k for k in sys.modules if k.startswith("dyad_crafts_")]:
-                del sys.modules[key]
-            return self.package.bundled_crafts()
-
-        baseline = fresh()
-        try:
-            for py, text in bare.items():
-                py.write_text(text)
-            without = fresh()
-            self.assertNotIn(name, without)                       # omitted: not discovered
-            target.write_text(bare[target] + "\nBUNDLED_WITH_CORE = True\n")
-            self.assertEqual(fresh(), sorted([*without, name]))   # declared: discovered, and no other craft moves
-            target.write_text(bare[target] + "\nBUNDLED_WITH_CORE = False\n")
-            self.assertEqual(fresh(), without)                    # declared False: not discovered
-        finally:
-            for py, text in originals.items():
-                py.write_text(text)
-            shutil.rmtree(target.parent / "__pycache__", ignore_errors=True)
-            for key in [k for k in sys.modules if k.startswith("dyad_crafts_")]:
-                del sys.modules[key]
-        self.assertEqual(fresh(), baseline)   # restored: read from disk again, so this tree's own answer returns
-
+        root = Path(tempfile.mkdtemp()); self.addCleanup(shutil.rmtree, root, True)
+        (root / "dyad" / "guards").mkdir(parents=True)
+        for c in crafts:
+            for py in sorted((c / "guards").glob("*.py")):
+                dst = root / "crafts" / c.name / "guards" / py.name
+                dst.parent.mkdir(parents=True, exist_ok=True); dst.write_text(py.read_text())
+            (root / "crafts" / c.name).mkdir(parents=True, exist_ok=True)
+            (root / "crafts" / c.name / dyadlib.CRAFT_LAYOUT[0]).write_text((c / dyadlib.CRAFT_LAYOUT[0]).read_text())
+        pkg = root / "dyad"
+        live = {py: py.read_text() for c in crafts for py in sorted((c / "guards").glob("*.py"))}
+        self.assertEqual(self.package.bundled_crafts(pkg), self.package.bundled_crafts())   # text reading == executed reading
+        name = crafts[0].name
+        guards = sorted((root / "crafts" / name / "guards").glob("*.py")); target = guards[0]
+        bare = {py: "".join(l for l in py.read_text().splitlines(keepends=True) if not l.startswith("BUNDLED_WITH_CORE"))
+                for py in guards}
+        for py, text in bare.items():
+            py.write_text(text)
+        without = self.package.bundled_crafts(pkg)
+        self.assertNotIn(name, without)                                        # omitted: not discovered
+        target.write_text(bare[target] + "\nBUNDLED_WITH_CORE = True\n")
+        self.assertEqual(self.package.bundled_crafts(pkg), sorted([*without, name]))   # declared: discovered, no other craft moves
+        target.write_text(bare[target] + "\nBUNDLED_WITH_CORE = False\n")
+        self.assertEqual(self.package.bundled_crafts(pkg), without)            # declared False: not discovered
+        self.assertEqual({py: py.read_text() for py in live}, live)            # the live tree was never written
 
 class BundleWarningTests(unittest.TestCase):
     """#241: `cmd_bundle` was the one caller that ignored the runner's `warning:` convention — it
@@ -2285,6 +2372,9 @@ class SpawnSiteTests(unittest.TestCase):
         "_git": "the suite memo's reads (status, trees, tags, common dir, merge-base) of the repo judged, and the "
                 "evidence store's common dir (#476), under dyadlib.git_env() so a hook's GIT_VARS never redirect "
                 "them; no write (#162)",
+        "cmd_install": "rev-parse --show-toplevel of the install target and `config core.hooksPath dyad/hooks` there, "
+                       "only at the top of that checkout, under dyadlib.git_env() so a hook's GIT_DIR never redirects "
+                       "it (Rule-11 p5, #734); never the repo the runner judges",
         "cmd_evidence_at": "rev-parse of the head asked for, under dyadlib.git_env(); no write (#448)",
         "open_pr_on_board": "rev-parse of origin/main and merge-base of a PR head the board records, in the operator's "
                             "own repo, under dyadlib.git_env(); no write (#697: a stale row's PR closed first)",
@@ -3142,7 +3232,8 @@ class InstallFromTests(unittest.TestCase):
         d = SCRATCH.mkdtemp(); subprocess.run(["git", "init", "-q", str(d)], check=True)
         arch = SCRATCH.mkdtemp() / "dyad-x.tar.gz"; r = self.run_py("build", str(arch)); self.assertEqual(r.returncode, 0, r.stderr)
         r = self.run_py("install", str(d), "--from", str(arch)); self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("; from dyad-x.tar.gz; run: git -C", r.stdout, r.stdout)
+        self.assertIn("; from dyad-x.tar.gz; hooks: core.hooksPath dyad/hooks", r.stdout, r.stdout); self.assertNotIn("run:", r.stdout)
+        self.assertEqual(subprocess.run(["git", "-C", str(d), "config", "core.hooksPath"], capture_output=True, text=True).stdout.strip(), "dyad/hooks")
         row = craft.registry_rows(d)[craft.CORE_NAME]
         self.assertEqual((row["source"], row["version"], row["sha256"]), ("dyad-x.tar.gz", pkg.version(), craft.tree_sha(d, craft.CORE_NAME)))
         self.assertEqual((d / "dyad" / "VERSION").read_text(), (PKG / "VERSION").read_text())
@@ -3152,11 +3243,22 @@ class InstallFromTests(unittest.TestCase):
         r = self.run_py("install", str(d), "--from", str(arch)); self.assertIn(": 0 changes;", r.stdout, r.stdout)   # idempotent
         r = self.run_py("install", str(d), "--from", str(PKG.parent)); self.assertEqual(r.returncode, 0, r.stderr)    # the same tree as a clone: only the row moves
         src = pkg.distribute.source_name(PKG.parent); self.assertRegex(src, r"^.+@.+$")
-        self.assertEqual(craft.registry_rows(d)[craft.CORE_NAME]["source"], src); self.assertIn(f"; from {src}; run:", r.stdout)
+        self.assertEqual(craft.registry_rows(d)[craft.CORE_NAME]["source"], src); self.assertIn(f"; from {src}; hooks:", r.stdout)
         r = self.run_py("install", str(d), "--from", str(PKG.parent)); self.assertIn(": 0 changes;", r.stdout, r.stdout)
         r = self.run_py("install", str(d), "--from", str(SCRATCH.mkdtemp())); self.assertEqual(r.returncode, 2); self.assertIn("holds no dyad/VERSION", r.stderr)
         r = self.run_py("install", "--from"); self.assertNotEqual(r.returncode, 0)
         shutil.rmtree(d, ignore_errors=True)
+    def test_hooks_set_only_at_the_top_of_a_checkout(self):
+        """#734: `dyad install` sets core.hooksPath on a checkout's top and prints no command; a directory inside
+        another work tree keeps the hint, and the enclosing repository's config is left alone."""
+        outer = SCRATCH.mkdtemp(); subprocess.run(["git", "init", "-q", str(outer)], check=True)
+        inner = outer / "sub"; inner.mkdir()
+        arch = SCRATCH.mkdtemp() / "dyad-y.tar.gz"; r = self.run_py("build", str(arch)); self.assertEqual(r.returncode, 0, r.stderr)
+        r = self.run_py("install", str(inner), "--from", str(arch))
+        self.assertIn(f"; run: git -C {inner.resolve()} config core.hooksPath dyad/hooks", r.stdout, r.stdout + r.stderr)
+        got = subprocess.run(["git", "-C", str(outer), "config", "core.hooksPath"], capture_output=True, text=True)
+        self.assertEqual(got.stdout.strip(), "", "the enclosing repository is not configured")
+        shutil.rmtree(outer, ignore_errors=True)
     def test_core_extra_reads_any_tree(self):
         pkg = load_package()
         self.assertEqual(pkg.core_extra(), pkg.core_extra(pkg.REPO)); self.assertTrue(all(Path(p).name.startswith("dyad-") for p in pkg.core_extra()))
@@ -3451,3 +3553,70 @@ class MandatePreferenceTests(unittest.TestCase):
         self.assertEqual(rc, 1); self.assertIn("at its ceiling hardening-ceiling = 1", err)
         self.prefs("on", ceiling=2)
         self.assertEqual(self.run_("3", "open", "--mandate-preference", "hardening-mandate")[0], 0)
+
+
+class AttentionMandateTests(unittest.TestCase):
+    """d-work #707: `dwork state <id> open --mandate-preference attention-mandate`, the same verb under its own class
+    check (dmc:attention-work A1) and its own ceiling (`attention-ceiling`), `hardening-mandate` unchanged."""
+    GRANT = "attention rows run on the attention play-book's conditions"
+    def setUp(self):
+        self.pkg = load_package()
+        self.d = scratch_repo(["README.md"])
+        inst = self.d / "inst" / "d-work"
+        self.rows, self.rec, plans = inst / "rows", inst / "provenance", inst / "plans"
+        for p in (self.rows, self.rec, plans):
+            p.mkdir(parents=True)
+        w = lambda rid, state, disposed, refs="": self.rows.joinpath(f"{rid}.md").write_text(
+            f"id: {rid}\ntitle: row {rid}\nopened: d\nstate: {state}\ndisposed: {disposed}\nrefs: {refs}\n")
+        w(1, "done", "2026-11-14 Y plan; 2026-11-14 Y done")                 # the attention mandate's plan
+        plans.joinpath("1.md").write_text("# Plan #1\nMandate scope: a backlog row of attention work (`dmc:attention-work`).\n")
+        w(2, "backlog", "2026-11-14 Y backlog (mandate #1)")                 # carried: A1 holds
+        w(3, "backlog", "2026-11-14 Y backlog", "1")                         # refs name the attention run
+        w(4, "backlog", "2026-11-14 Y backlog")                              # ordinary
+        w(5, "done", "2026-11-10 Y plan; 2026-11-10 Y done")                 # a hardening run
+        plans.joinpath("5.md").write_text("# Plan #5\nThe incident-hardening play-book runs.\n")
+        w(6, "backlog", "2026-11-14 Y backlog (mandate #5)")                 # hardening work, not attention work
+        w(7, "done", "2026-11-14 Y plan; 2026-11-14 Y done")                 # the grant's row
+        self.rec.joinpath("7.md").write_text(f"# Provenance #7\n\n## 1 prompt 2026-11-14\n\n```\n{self.GRANT}\n```\n")
+        self.prefs("on")
+        e = unittest.mock.patch.dict(os.environ, {"DYAD_INSTANCE": str(self.d / "inst")}); e.start(); self.addCleanup(e.stop)
+        r = unittest.mock.patch.object(self.pkg, "REPO", self.d); r.start(); self.addCleanup(r.stop)
+    def prefs(self, value, hardening="on", ceiling=None):
+        p = self.d / "preferences-corpus" / "PREFERENCES.md"; p.parent.mkdir(exist_ok=True)
+        rows = (f"| attention-mandate | {value} | `off` \\| `on` | Rule-3 |\n| hardening-mandate | {hardening} | `off` \\| `on` | Rule-3 |\n"
+                + (f"| attention-ceiling | {ceiling} | a positive integer | Rule-3 |\n" if ceiling is not None else ""))
+        p.write_text("| key | value | allowed | read by |\n|---|---|---|---|\n" + rows
+                     + "\n- `attention-mandate` — the mandate. granted: d-work #7 entry 1.\n"
+                     + "- `hardening-mandate` — the other. granted: d-work #7 entry 1.\n")
+    def run_(self, *a):
+        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()) as out:
+            try:
+                rc = self.pkg.cmd_dwork(["state", *a])
+            except SystemExit as x:
+                return 1, str(x.code)
+        return rc, out.getvalue()
+    def test_opens_an_attention_row_with_its_entry_and_the_grants_words(self):
+        rc, out = self.run_("2", "open", "--mandate-preference", "attention-mandate")
+        self.assertEqual(rc, 0, out)
+        row = dyadlib.parse_row_file(self.rows.joinpath("2.md").read_text())
+        self.assertRegex(row.disposed, r"; \d{4}-\d{2}-\d{2} Y plan \(mandate preference attention-mandate\)$")
+        e = dyadlib.load_guard("agent", "provenance").parse(self.rec.joinpath("2.md").read_text())
+        self.assertEqual([(x["text"], x["note"]) for x in e], [(self.GRANT, "mandate preference attention-mandate, 2026-11-14")])
+        self.assertEqual(self.run_("3", "open", "--mandate-preference", "attention-mandate")[0], 1)   # ceiling 1
+        self.prefs("on", ceiling=2)
+        self.assertEqual(self.run_("3", "open", "--mandate-preference", "attention-mandate")[0], 0)   # refs name the run
+    def test_each_key_checks_its_own_class(self):
+        rc, err = self.run_("6", "open", "--mandate-preference", "attention-mandate")
+        self.assertEqual(rc, 1); self.assertIn("not attention work by its source (dmc:attention-work A1)", err)
+        rc, err = self.run_("4", "open", "--mandate-preference", "attention-mandate")
+        self.assertEqual(rc, 1); self.assertIn("A1", err)
+        rc, err = self.run_("2", "open", "--mandate-preference", "hardening-mandate")       # hardening unchanged
+        self.assertEqual(rc, 1); self.assertIn("not hardening work by its source (dmc:hardening-work W1)", err)
+        self.assertEqual(self.run_("6", "open", "--mandate-preference", "hardening-mandate")[0], 0)
+        self.assertEqual(set(self.pkg.MANDATE_SOURCES), set(self.pkg.MANDATE_PREFERENCES))   # every key has its class
+    def test_off_refuses_and_writes_nothing(self):
+        self.prefs("off")
+        before = self.rows.joinpath("2.md").read_text()
+        rc, err = self.run_("2", "open", "--mandate-preference", "attention-mandate")
+        self.assertEqual(rc, 1); self.assertIn("is 'off'", err)
+        self.assertEqual(self.rows.joinpath("2.md").read_text(), before)

@@ -186,6 +186,9 @@ class ScratchInstalls:
                            capture_output=True, text=True, env=dyadlib.git_env())
         if r.returncode:
             raise RuntimeError(f"package.py install {d}: {r.stdout}{r.stderr}")
+        # `install` sets core.hooksPath dyad/hooks at a checkout's top (d-work #734); a scratch fixture commits its
+        # whole tree across zones and its tests drive the hooks themselves, so the fixture leaves the hooks unset
+        self._git(d, "config", "--unset", "core.hooksPath")
         if with_craft:
             for c in dyadlib.craft_dirs(self.pkg):
                 shutil.copytree(c, d / "crafts" / c.name, ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)

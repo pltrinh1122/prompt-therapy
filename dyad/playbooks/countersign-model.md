@@ -276,8 +276,8 @@ deployed core (plan #152 §6). The dyad-system rows are read against the corpus 
 | dyad-system | a mandate *record* (the mandate moved from preference prose to a countersigned record) | I7 — needs data, not prose | open — the plan file's mandate scope is prose (#330 D-5) |
 | dyad-system | a `mode` field on rows | I7 | **done** — the optional row field `mode` (#290, Rule-16 Store); the projector still derives `explicit` for every act until C4 of #369 (#330 D-1) |
 | dyad-system | an initiation recorded for every row (a `prompt` entry, or the intake origin) | I6 — derived (D8) and warned | open — the projector derives it; Rule-7 fails a missing record since #191 |
-| dsys-repo | slash-command family `eval-*` → `/falsify`; `pb-*` kept | one adapter per procedure | not this system's |
-| dsys-repo | a licence decision | gates any reuse of its playbook texts | not this system's |
+| an earlier dyad system | slash-command family `eval-*` → `/falsify`; `pb-*` kept | one adapter per procedure | not this system's |
+| an earlier dyad system | a licence decision | gates any reuse of its playbook texts | not this system's |
 | countersign-system | its Rules amended toward this model by its own units of work | hand-over criterion H3 | not this system's |
 
 ### When

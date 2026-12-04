@@ -54,6 +54,11 @@ files copied into the worktree before the next line runs, so a `Y done` line und
 earlier `land <instance>/d-work/traces/<id>.md` line carries its trace — the runner refuses it otherwise, and the single
 `state … --land` form, which lands only what the verb writes, refuses it unless the trace is already on `origin/main`
 (#465).
+
+A checkout with no `origin` remote — a fresh install before its first push, or a system that keeps no hosting — lands
+on its local `main` instead (d-work #747, fix A): the base is read from `main`, nothing is fetched or pushed, the same
+commit moves `main` (a worktree that has `main` checked out is fast-forwarded in place, its landed copies restored
+first), and the verb prints one line, `landed <sha> on the local main (no origin remote: nothing fetched or pushed)`.
 """
 import sys
 if sys.version_info < (3, 12):
@@ -154,10 +159,59 @@ def locked(common: Path):
         p.unlink(missing_ok=True)
 
 
+def has_origin(repo: Path) -> bool:
+    """Whether this clone has an `origin` remote. A checkout with none — a fresh install before its first push, or a
+    system that keeps no hosting — lands on its local `main` (d-work #747, fix A)."""
+    return git(repo, "remote", "get-url", "origin", check=False).returncode == 0
+
+
 def fetch(repo: Path) -> str:
-    """Fetch `origin`'s main into `origin/main` and return its sha."""
+    """Fetch `origin`'s main into `origin/main` and return its sha; with no `origin`, the local `main`'s sha, nothing
+    fetched (d-work #747, fix A)."""
+    if not has_origin(repo):
+        return out(repo, "rev-parse", "refs/heads/main")
     git(repo, "fetch", "-q", "origin", "+refs/heads/main:refs/remotes/origin/main", timeout=NETWORK_TIMEOUT)
     return out(repo, "rev-parse", "refs/remotes/origin/main")
+
+
+def main_worktree(repo: Path) -> Path | None:
+    """The worktree of this clone that has `main` checked out, or None."""
+    cur = None
+    for line in git(repo, "worktree", "list", "--porcelain").stdout.splitlines():
+        if line.startswith("worktree "):
+            cur = Path(line[len("worktree "):])
+        elif line == "branch refs/heads/main":
+            return cur
+    return None
+
+
+def land_local(repo: Path, sha: str, base: str, mirror: str | None, landed=()) -> bool:
+    """With no `origin` (d-work #747, fix A): move the local `main` from `base` to `sha`, the same commit a push would
+    have carried, and `mirror` with it. A worktree with `main` checked out is fast-forwarded in place, so its index and
+    files follow the ref (its landed copies restored first, as after a push); any other `main` is moved by
+    compare-and-swap. False, with nothing moved, when `main` is no longer at `base`."""
+    if out(repo, "rev-parse", "refs/heads/main") != base:
+        return False
+    holder = main_worktree(repo)
+    if holder is not None:
+        if landed and holder.resolve() == repo.resolve() and out(repo, "status", "--porcelain", "--untracked-files=normal"):
+            restore_landed(repo, sha, landed)
+        r = git(holder, "merge", "-q", "--ff-only", sha, check=False)
+        if r.returncode != 0:
+            raise Refused(f"the local main could not be moved to {sha[:12]} in {holder} (its checkout has changes "
+                          f"the landed commit would overwrite); nothing landed:\n{(r.stdout + r.stderr).strip()}")
+    else:
+        r = git(repo, "update-ref", "refs/heads/main", sha, base, check=False)
+        if r.returncode != 0:
+            return False
+    if mirror:
+        git(repo, "update-ref", f"refs/heads/{mirror}", sha)
+    if landed and (holder is None or holder.resolve() != repo.resolve()):
+        try:
+            restore_landed_paths(repo, sha, landed)       # a checkout off `main` keeps its own work (#466)
+        except Refused as e:
+            print(f"this checkout was not restored ({e})")
+    return True
 
 
 def prepare(repo: Path, wt: Path, sha: str) -> None:
@@ -231,6 +285,10 @@ def already_landed(wt: Path, inst: str, pos: list[str], vals: dict, bare: set, w
         es = record_at(wt, inst, rid)
         if "--mandate" in vals:
             return f"#{rid} is already {state}" if r.state == state else None
+        if "--after-entry" in vals and (d is not None or prompt is not None):
+            entries = [e.strip() for e in r.disposed.split(";") if e.strip()]
+            want = ([("prompt", prompt)] if prompt is not None else []) + ([("disposition", said)] if said is not None else [])
+            return after_entry(rid, es, vals["--after-entry"], want, d is None or (entries and entries[-1] == f"{today} {d}"))
         if d is not None:
             entries = [e.strip() for e in r.disposed.split(";") if e.strip()]
             last = [e for e in es if e["kind"] == "disposition"][-1:]
@@ -242,6 +300,21 @@ def already_landed(wt: Path, inst: str, pos: list[str], vals: dict, bare: set, w
         if r.state == state and ("-r" not in vals or vals["-r"] == r.refs):
             return f"#{rid} is already {state}"
     return None
+
+
+def after_entry(rid: int, es: list[dict[str, str]], after: str, want: list[tuple[str, str]], row_holds: bool) -> str | None:
+    """#739: with `--after-entry <n>`, the count of the record the caller read keys the test, not the words. A record of
+    exactly n entries takes the entries (None); one of n + k whose last k are these kinds with these words, the row
+    holding the entry, already landed them (the lost-output re-run, plan #443 attack 11); any other count moved past
+    what the caller read, and is refused naming it, as `board advance --expect` refuses a moved phase."""
+    if not after.isdigit():
+        raise Refused(f"--after-entry {after!r} is not a count of entries (#739)")
+    n = int(after)
+    if len(es) == n:
+        return None
+    if want and len(es) == n + len(want) and row_holds and [(e["kind"], e["text"]) for e in es[n:]] == want:
+        return f"#{rid}'s record already holds these words as entry {len(es)}, after the {n} --after-entry read"
+    raise Refused(f"#{rid}'s record holds {len(es)} entries, not the {n} --after-entry read; read it again (#739)")
 
 
 # ---- commit and push
@@ -374,6 +447,15 @@ def land(repo: Path, inst: str, mirror: str | None, build, label: str, landed=()
             git(wt, "add", "-A", "--", *paths)
             git(wt, "commit", "-q", "-m", msg)
             sha = out(wt, "rev-parse", "HEAD")
+            if not has_origin(repo):                      # d-work #747, fix A: no remote, the local main is main
+                if land_local(repo, sha, base, mirror, landed):
+                    if stdout.strip():
+                        print(stdout.strip())
+                    print(f"landed {sha} on the local main{f' and {mirror}' if mirror else ''} "
+                          f"(no origin remote: nothing fetched or pushed)")
+                    return 0
+                print(f"main moved (try {attempt}/{TRIES}): rebuilding from the inputs", file=sys.stderr)
+                continue
             r = push(wt, mirror)
             if r.returncode == 0:
                 if stdout.strip():
@@ -385,7 +467,7 @@ def land(repo: Path, inst: str, mirror: str | None, build, label: str, landed=()
             if now == base:
                 raise Refused(f"the push failed with main unmoved; nothing landed:\n{(r.stdout + r.stderr).strip()}")
             print(f"main moved to {now[:12]} (try {attempt}/{TRIES}): rebuilding from the inputs", file=sys.stderr)
-        raise Refused(f"main moved on each of {TRIES} tries; nothing landed (origin/main is {now[:12]}); run it again")
+        raise Refused(f"main moved on each of {TRIES} tries; nothing landed (main is {fetch(repo)[:12]}); run it again")
 
 
 # ---- the entries

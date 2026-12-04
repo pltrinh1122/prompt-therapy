@@ -91,7 +91,7 @@ class SemverTests(unittest.TestCase):
         self.assertTrue(dyadlib.SEMVER.fullmatch("0.0.1"))
     def test_build_metadata_matches(self):
         self.assertTrue(dyadlib.SEMVER.fullmatch("1.2.3+local.1"))
-        self.assertTrue(dyadlib.SEMVER.fullmatch("1.2.3+asg-1"))
+        self.assertTrue(dyadlib.SEMVER.fullmatch("1.2.3+local-1"))
     def test_malformed_does_not_match(self):
         for bad in ("1.2", "1.2.3.4", "v1.2.3", "1.2.3-rc1", ""):
             self.assertFalse(dyadlib.SEMVER.fullmatch(bad), bad)
@@ -573,3 +573,57 @@ class InvariantTests(livetest.LiveCase):
         known = {"sysadmin": ["project_events"], "sysarch": ["project_entities", "project_erd", "project_instances", "project_kanban", "project_schema"]}
         for craft, surfaces in known.items():   # a known craft silently dropping a projector still fails
             self.assertEqual([s for c, s in on_disk if c == craft], surfaces, craft)
+
+
+class ReadRowsAtTests(unittest.TestCase):
+    """#715: `read_rows(at=)` reads the rows directory at that commit, else the legacy `LEDGER.md` table, else — a commit
+    holding neither, a fresh system's first `main` — no rows; a store that exists and does not parse still raises."""
+    def setUp(self):
+        import subprocess
+        self.root = Path(tempfile.mkdtemp()); self.addCleanup(shutil.rmtree, self.root, True)
+        e = unittest.mock.patch.dict(os.environ, {"DYAD_INSTANCE": "agent-corpus"}); e.start(); self.addCleanup(e.stop)
+        self.sh = lambda *a: subprocess.run(a, cwd=self.root, check=True, capture_output=True, text=True,
+                                             env=dyadlib.git_env()).stdout.strip()
+        self.sh("git", "init", "-q", "-b", "main")
+        self.sh("git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "root")
+    def commit(self, rel, text):
+        p = self.root / rel; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(text)
+        self.sh("git", "add", "-A"); self.sh("git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", rel)
+        return self.sh("git", "rev-parse", "HEAD")
+    def test_a_commit_with_no_store_holds_no_rows(self):
+        self.assertEqual(dyadlib.read_rows(self.root, at="HEAD"), [])
+    def test_the_legacy_table_is_still_read(self):
+        table = ("| id | title | opened | state | disposed | refs |\n|----|-------|--------|-------|----------|------|\n"
+                 "| 3 | three | 2026-09-01 | done | 2026-09-01 Y done | |\n")
+        head = self.commit("agent-corpus/d-work/LEDGER.md", table)
+        self.assertEqual([(r.id, r.state) for r in dyadlib.read_rows(self.root, at=head)], [(3, "done")])
+    def test_a_store_that_does_not_parse_still_raises(self):
+        head = self.commit("agent-corpus/d-work/rows/4.md", "not a row\n")
+        with self.assertRaises(Exception):
+            dyadlib.read_rows(self.root, at=head)
+
+
+class QuotedAnswerTests(unittest.TestCase):
+    """#737: dmc:answer-grammar reads the first word after any leading quoted lines; the quote names the question."""
+    Q = "> Y/N: proceed with #5 as planned?\n"
+
+    def test_answer_kind_reads_past_the_quote(self):
+        for words, kind in ((self.Q + "Y", "y"), (self.Q + "\nN: split it", "amend"), (self.Q + "N", "n-bare"),
+                            (self.Q, None), ("<!-- reply 1 -->\n" + self.Q + "yes", "y"), ("Y", "y"), ("N", "n-bare")):
+            with self.subTest(words=words):
+                self.assertEqual(dyadlib.answer_kind(words), kind)
+
+    def test_quoted_question_is_the_collapsed_quote(self):
+        self.assertEqual(dyadlib.quoted_question(">  Y/N: proceed with\n> #5   as planned?\nY"), "Y/N: proceed with #5 as planned?")
+        self.assertIsNone(dyadlib.quoted_question("Y\n> below the answer is text"))
+        self.assertIsNone(dyadlib.quoted_question(None))
+
+    def test_quote_problems_warns_only_on_a_quote_not_outstanding(self):
+        asked = ["Y/N: proceed with  #5 as planned?"]
+        self.assertEqual(dyadlib.quote_problems(self.Q + "Y", asked), [])
+        self.assertEqual(dyadlib.quote_problems("Y", asked), [])
+        for a in (["Y/N: Done with #5?"], []):
+            with self.subTest(asked=a):
+                (line,) = dyadlib.quote_problems(self.Q + "Y", a)
+                self.assertEqual(line, 'warning: quoted question not asked and outstanding: "Y/N: proceed with #5 as planned?"')
+

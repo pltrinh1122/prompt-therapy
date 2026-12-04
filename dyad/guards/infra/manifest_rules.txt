@@ -8,15 +8,16 @@
 # the core does not declare fails on every system that lacks it. A system's own operating rows
 # (`<host>/INFRASTRUCTURE.md`: Gitea, Docker, GHCR, curl on dyad-system, #175) need no entry — the
 # package never invokes them.
-Claude Code: -
+Claude Code: claude
 Python: python3 python
 Git: git
-bash + GNU coreutils, grep, awk, sed: bash sh grep awk sed tr cut sort uniq mktemp cat ls rm cp mv mkdir printf echo tail head wc
+bash + GNU coreutils, grep, awk, sed: bash sh grep awk sed tr cut sort uniq mktemp cat ls rm cp mv mkdir printf echo tail head wc chmod pwd
 GitHub (hosting): -
 GitHub Actions + actions/checkout@v4: actions/checkout@v4
 actions/setup-python@v5: actions/setup-python@v5
 actions/upload-artifact@v4: actions/upload-artifact@v4
 actions/download-artifact@v4: actions/download-artifact@v4
 gh: gh
+curl: curl
 jq: jq
 Linux (OS): -

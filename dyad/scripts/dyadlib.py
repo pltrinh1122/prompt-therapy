@@ -264,13 +264,46 @@ def answer_kind(words: str | None, intent: bool = False) -> str | None:
     agent asks (Rule-3 Answer grammar); this function never guesses one."""
     if words is None:
         return "silence"
-    first, _, rest = words.strip().partition(" ")
+    first, _, rest = after_quote(words).strip().partition(" ")
     tok = first.rstrip(".,:;!").lower()
     if tok in ANSWER_Y:
         return "y"
     if tok in ANSWER_N:
         return "amend" if rest.strip() else ("n-bare-intent" if intent else "n-bare")
     return None
+
+QUOTE_LEAD = re.compile(r"\s*(>.*|<!--.*-->)?\s*")   # #737: a leading line that is quote, comment or blank, never the answer
+
+def _lead(words: str) -> int:
+    """How many of the words' leading lines are quote (`>`), an HTML comment line or blank (#737)."""
+    lines = words.splitlines()
+    i = 0
+    while i < len(lines) and QUOTE_LEAD.fullmatch(lines[i]):
+        i += 1
+    return i
+
+def after_quote(words: str) -> str:
+    """The answer's words after its leading quoted lines (dmc:answer-grammar's quoted-lines input, #737): a quoted
+    answer's quote names the question it answers and is neither text of the answer nor a prompt."""
+    return "\n".join(words.splitlines()[_lead(words):])
+
+def quoted_question(words: str | None) -> str | None:
+    """The question a quoted answer quotes: its leading `>` lines, `>` and one space stripped, whitespace collapsed;
+    None when it quotes nothing (#737)."""
+    if not words:
+        return None
+    quoted = [l.strip()[1:] for l in words.splitlines()[:_lead(words)] if l.strip().startswith(">")]
+    text = " ".join(" ".join(quoted).split())
+    return text or None
+
+def quote_problems(said: str | None, asked: list[str]) -> list[str]:
+    """#737, the home's reading of a quoted answer, pure: [] when the answer quotes nothing or quotes one of `asked`
+    (the questions outstanding on the entries it is recorded against) after whitespace is collapsed; else one warning
+    line. It acts on nothing: the verb that calls it prints the line and writes what it was told to write."""
+    q = quoted_question(said)
+    if q is None or q in {" ".join(a.split()) for a in asked if a}:
+        return []
+    return [f'warning: quoted question not asked and outstanding: "{q[:80]}"']
 
 def utc_date() -> str:
     """Today in UTC, `YYYY-MM-DD`: the one date every store writes — a row's `disposed` entry, a provenance entry's
@@ -462,7 +495,8 @@ def tunables_read_by(rel: str, pkg: Path = PKG) -> set[str]:
 
 def tunable_value(text: str | None, default: int | float, allowed: str) -> int | float | None:
     """`text` parsed to `default`'s type (its first word: `7 days` reads 7), or None when it does not parse or falls
-    outside what `allowed` states: `between A and B` needs A < value < B; `positive` needs value > 0."""
+    outside what `allowed` states: `between A and B` needs A < value < B; `positive` needs value > 0; `0 or more` needs
+    value >= 0 (#709)."""
     try:
         v = type(default)((text or "").split()[0])
     except (ValueError, IndexError):
@@ -471,6 +505,8 @@ def tunable_value(text: str | None, default: int | float, allowed: str) -> int |
     if m and not float(m.group(1)) < v < float(m.group(2)):
         return None
     if "positive" in allowed and not v > 0:
+        return None
+    if "0 or more" in allowed and not v >= 0:      # #709: a weight 0 turns its term off, and a negative one is refused
         return None
     return v
 
@@ -819,7 +855,8 @@ CHECK_INPUTS: dict[str, tuple[str, ...]] = {
     "agent/sessions": (LEDGER,), "agent/traces": (LEDGER,), "agent/vocabulary": (CODE,), "craft/crafts": (CODE,),
     "infra/bundle": (CODE,), "infra/containment": (CODE,), "infra/manifest": (CODE,), "preferences/preferences": (CODE,),
     # craft guards (ignored while their craft is absent, Q3)
-    "cabinet/seats": (CODE, LEDGER), "channels/posts": (WORLD,), "chronicle/episodes": (CODE, LEDGER), "sysadmin/changelog": (CODE,),
+    "cabinet/seats": (CODE, LEDGER), "channels/posts": (WORLD,), "chronicle/episodes": (CODE, LEDGER), "specs/specs": (CODE, LEDGER),
+    "sysadmin/changelog": (CODE,),
     "sysadmin/events": (EVENTS,), "sysadmin/ops_scripts": (CODE,), "sysadmin/runbooks": (CODE,), "sysarch/registry": (CODE,),
     "syseng/invariants": (CODE,), "syseng/naming": (CODE,), "syseng/tests": (CODE,),
     # the sweep's parts (scripts/automaton.py, scripts/hygiene.py)
@@ -978,7 +1015,9 @@ def show_many(root: Path, at: str, paths: list[str]) -> dict[str, str]:
     return out
 
 def read_rows(root: Path | None = None, at: str | None = None) -> list[Row]:
-    """All rows from rows_dir(); with `at`, from that git commit (Rule-16)."""
+    """All rows from rows_dir(); with `at`, from that git commit (Rule-16): its rows directory, else the legacy
+    `LEDGER.md` table, else — a commit holding neither, such as a fresh system's first `main` — no rows (#715). A store
+    that exists but does not parse still raises."""
     root = root or repo_root()
     if at is None:  # working tree: DYAD_INSTANCE may be absolute and outside root (tests, d-work #112)
         files = sorted(rows_dir(root).glob("*.md"), key=lambda p: int(p.stem) if p.stem.isdigit() else -1)
@@ -990,11 +1029,10 @@ def read_rows(root: Path | None = None, at: str | None = None) -> list[Row]:
         except subprocess.CalledProcessError:
             # transition / legacy: a commit before Rule-16 has only the table
             table_rel = ledger_path(root).relative_to(root)
-            try:
-                table = subprocess.check_output(["git", "show", f"{at}:{table_rel}"], cwd=root, text=True, stderr=subprocess.DEVNULL)
-            except subprocess.CalledProcessError:
-                return []   # a base with no d-work store at all (a fresh system's first push): no rows, not a crash
-            return ledger_rows(table)
+            if subprocess.run(["git", "cat-file", "-e", f"{at}:{table_rel.as_posix()}"], cwd=root,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+                return []   # #715: the commit holds no d-work store at all (a fresh system's `main`): no rows
+            return ledger_rows(subprocess.check_output(["git", "show", f"{at}:{table_rel}"], cwd=root, text=True))
         want = [f"{rel.as_posix()}/{n}" for n in sorted(names, key=lambda n: int(n[:-3]) if n[:-3].isdigit() else -1)
                 if n.endswith(".md") and n[:-3].isdigit()]
         got = show_many(root, at, want)                 # one process for every row file (#617)
@@ -1095,7 +1133,8 @@ CLI: dict[tuple[str, str | None], CliForm] = {
     ("dwork", "state"):         CliForm("<id> <state>", (_SAID[0], ("-r", "<refs>"), ("--prompt", "<words>"), ("--prompt-file", "<file>"),
                                                          *_SAID[1:], ("--said-ref", "<ref>"), ("--relayed-via", "<seat>"),
                                                          ("--mandate", "<id>"), ("--retired-by", "<id>"), ("--slug", "<slug>"),
-                                                         ("--decisions", "<file>"), ("--mandate-preference", "<key>")) + LAND_FLAGS,
+                                                         ("--decisions", "<file>"), ("--mandate-preference", "<key>"),
+                                                         ("--after-entry", "<n>")) + LAND_FLAGS,
                                         ("--check", LAND_FLAG)),
     ("dwork", "retire"):        CliForm("<id>...", _SAID),
     ("dwork", "list"):          CliForm("", (("--state", "<state>"), ("--craft", "<craft>"))),
@@ -1123,13 +1162,25 @@ CLI: dict[tuple[str, str | None], CliForm] = {
     ("release", "ready"):       CliForm("<row> <tag>", (("--at", "<cut>"), ("--archive", "<sha256>"))),
     ("merge", None):            CliForm("<pr>", (("--head", "<sha>"),)),
     ("attention", None):        CliForm(bare=("--full",)),   # #700: the aggregate desk, read-only
-    ("attention", "sync"):      CliForm(),                   # #700: append this system's events, one try
+    ("attention", "sync"):      CliForm("", (("--since", "<commit>"),)),   # #700: append this system's events, one try; #703: replayed
+    ("attention", "pair"):      CliForm("<system>/<unit>", (("--ref", "<path>@<commit>"),), ("--drop",)),   # #703: a declared pairing
+    ("attention", "goals"):     CliForm(),                                     # #705: the goal stack, read-only (scripts/strategy.py)
+    ("attention", "goal"):      CliForm("<add|retire> <goal-id>", (("--horizon", "<long-term|intermediate>"), ("--review", "<date>"),
+                                                                   ("--said-file", "<file>"))),   # #705: the operator's words only
+    ("attention", "focus"):     CliForm("", (("--said-file", "<file>"), ("--inferred", "<line>"))),   # #705: append a focus
+    ("attention", "order"):     CliForm(bare=("--full",)),                     # #705: the candidates in the strategy's order, read-only
+    ("attention", "windows"):   CliForm("", (("--set-file", "<file>"),)),      # #740: the home's window list, times only
+    ("attention", "calendar"):  CliForm(),                                     # #740: the next attention windows, read-only
+    ("attention", "bindings"):  CliForm(),                                     # #749: the calendar bindings, read-only, never an id
+    ("attention", "overlaps"):  CliForm("", (("--busy-file", "<file>"),)),     # #749: busy-time overlaps in UTC, nothing stored
+    ("attention", "brief"):     CliForm(),                                     # #750: the brief's mechanical half, read-only
     ("board", None):            CliForm(),
     ("board", "set"):           CliForm("<id>|_cos[-<operator>] key=value...", (), ("--drop",)),
     ("board", "resume"):        CliForm(),
     ("board", "advance"):       CliForm("<id>... <event> key=value...", (("--expect", "<phase>|none"), ("--said-file", "<path>"),
                                                                        ("--decisions", "<file>"), ("--mirror", "<branch>"))),
     ("board", "phases"):        CliForm(),
+    ("board", "cards"):         CliForm("", (("--html", "<file>"),), ("--full",)),   # #706: one card per outstanding question, read-only
     ("board", "draft"):         CliForm("<id>", (("--out", "<file>"), ("--decisions-out", "<file>"))),   # #587 X7: the Done skeleton, read-only; #648
     ("board", "groom"):         CliForm(),                                 # #625: the grooming report, read-only
     ("inbox", "post"):          CliForm("<unit> [<body>...]", (("--row", "<id>"), ("--kind", "report|relay|ack|notice"),

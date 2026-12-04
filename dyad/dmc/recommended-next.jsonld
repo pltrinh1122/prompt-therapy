@@ -20,7 +20,8 @@
     "the mechanical half of dmc/groom-trigger.jsonld: a release tag since the last grooming event (G2), five or more hygiene lines (G4)",
     "the cross-row file's recommended lines the home writes for the inferred outcomes, each `<kind> #<id>: <outcome> (<reason>) @<ISO time>`: hardening (dmc/hardening-due.jsonld) and promote (dmc/promotion.jsonld)",
     "the row states and each named row's last change; the rows Awaiting you and Coming already count",
-    "the tunable promotion-ceiling and the preference hardening-mandate"
+    "the tunable promotion-ceiling and the preference hardening-mandate",
+    "the attention order (dmc/attention-strategy.jsonld) and each item's grounding, its serves line on the home's cross-row board entry"
   ],
   "hasDefinedTerm": [
     {
@@ -72,7 +73,7 @@
       "dyad:effect": "settles"
     }
   ],
-  "dyad:precedence": "Kinds in the order re-present, audit, groom, hardening, promote; a stale recorded line is left out first; then an item already counted in Awaiting you or Coming; promote is capped at promotion-ceiling.",
+  "dyad:precedence": "Kinds in the order re-present, audit, groom, hardening, promote; a stale recorded line is left out first; then an item already counted in Awaiting you or Coming; promote is capped at promotion-ceiling. Within each kind, items follow the attention order (dmc/attention-strategy.jsonld), and each row item carries its goal id, `promote 2 (#a G2, #b)`, an item serving none shown bare.",
   "dyad:default": "left-out",
   "dyad:judgedBy": {
     "dyad:kind": "mechanical",
@@ -85,7 +86,8 @@
     "dmc/audit-trigger.jsonld",
     "dmc/groom-trigger.jsonld",
     "dmc/hardening-due.jsonld",
-    "dmc/promotion.jsonld"
+    "dmc/promotion.jsonld",
+    "dmc/attention-strategy.jsonld"
   ],
   "dyad:owner": "Rule-3"
 }

@@ -56,6 +56,17 @@ In order, each citing its criterion:
    releases, and at what number, stays the release play-book's call after landing (`dyad/playbooks/release.md`), and a
    release stays Rule-11's question.
 
+6. **review the goals** — the operator's attention play-book (`dyad/playbooks/attention.md`, its weekly review), from
+   the report's `goals:` lines and its uptake count: a goal past its review date is shown to the operator once, and a
+   row read `holds` twice while serving no goal joins the still-wanted group (`dyad/dmc/backlog-staleness.jsonld`).
+
+7. **read the next-best uptake** — the report's `next-best uptake:` line, how many answers since the last run took
+   the question the next-best disposition presented first (Rule-3 Batch disposition), by kind and tier, and its one
+   `next-best tuning:` line: a proposed change of one weight, `nbd-criticality-weight` or `nbd-age-weight`, with the
+   misses that ground it, made only once enough answers missed the same way, else `no change proposed`. The line is
+   shown to the operator as a proposal and never applied by the run: a weight is the operator's, changed only where
+   the operator keeps it, as any preference value is (Rule-2 Not ratification) (#709).
+
 Each step cites its criterion and restates none of its outcomes. The report is the run's only command: a fact read by
 hand twice is a recurring task (Rule-13 property 1), proposed as a column of the report. A run never opens, plans or
 closes a row.

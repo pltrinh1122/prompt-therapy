@@ -362,6 +362,13 @@ class CitationTests(unittest.TestCase):
         (self.pkg / "rules" / "README.md").write_text("`crafts/foo/`\n")
         self.craft("foo", "NAME = 'x'\n")
         self.assertEqual(bd.check_citations(self.pkg), [])
+    def test_channels_is_cited_by_rule_3_and_declared(self):
+        """#747: Rule-3 Incidents cites the channels play-book by path, and the craft declares itself bundled, so
+        the real tree's citation check holds no line about it."""
+        self.assertIn("RULE-3-d-work.md", bd.cited_crafts(dyadlib.PKG).get("channels", []))
+        decl = bd.declarations(dyadlib.PKG.parent / "crafts" / "channels")
+        self.assertEqual([m for m, _ in decl], ["posts.py"])
+        self.assertFalse([m for m in bd.check_citations(dyadlib.PKG) if "'channels'" in m])
     def test_placeholder_is_not_a_citation(self):
         self.rule("RULE-6-x.md", "`crafts/<craft>/vocabulary/CRAFT.md`\n")
         self.assertEqual(bd.cited_crafts(self.pkg), {})

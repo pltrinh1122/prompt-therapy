@@ -217,10 +217,38 @@ def build(ctx: Ctx, tag: str, sha: str, tmp: Path) -> tuple[str, str, list[str]]
     elif kind == "core":
         digest_of = out / f"dyad-{ver}.tar.gz"
         builder(tree, "package.py", "build", str(digest_of))
+        installer(tree, tag, ctx.repo, out)
     else:
         digest_of = out / f"{craft}-{ver}.tar.gz"
         builder(tree, "craft.py", "export", craft, str(digest_of))
     return kind, hashlib.sha256(digest_of.read_bytes()).hexdigest(), sorted(str(f) for f in out.iterdir())
+
+
+INSTALLER = "install.sh"                          # dyad/scripts/install.sh, a core Release's asset (d-work #721)
+STAMPS = (("RELEASE_TAG=''", "RELEASE_TAG='{tag}'"), ("RELEASE_REPO=''", "RELEASE_REPO='{repo}'"))
+
+
+def installer(tree: Path, tag: str, repo: str, out: Path) -> Path | None:
+    """The cut's own `dyad/scripts/install.sh`, stamped with the tag and repository it is published under, written
+    beside the archive (d-work #721); a cut that holds none publishes none. Each stamp line must occur once."""
+    src = tree / "dyad" / "scripts" / INSTALLER
+    if not src.is_file():
+        return None
+    text = src.read_text()
+    for blank, stamped in STAMPS:
+        if text.count(f"\n{blank}\n") != 1:
+            raise Refused(f"{INSTALLER} at the cut holds `{blank}` {text.count(blank)} times, not once")
+        text = text.replace(f"\n{blank}\n", "\n" + stamped.format(tag=tag, repo=repo) + "\n")
+    dest = out / INSTALLER
+    dest.write_text(text)
+    dest.chmod(0o755)
+    return dest
+
+
+def installer_sha256(files: list[str]) -> str:
+    """The sha256 of the published installer among a Release's files, or '' when it carries none."""
+    hit = [f for f in files if Path(f).name == INSTALLER]
+    return hashlib.sha256(Path(hit[0]).read_bytes()).hexdigest() if hit else ""
 
 
 def run_url(ctx: Ctx) -> str:
@@ -248,13 +276,18 @@ def publish(ctx: Ctx, row: str, tag: str, sha: str, want_sha256: str) -> tuple[s
             git(ctx.root, "tag", "-a", tag, full, "-m", f"{tag} (row #{row}; released, d-work #461)")
             git(ctx.root, "push", "origin", f"refs/tags/{tag}")
         note = tmp / f"{tag}.release.json"
-        note.write_text(json.dumps({"tag": tag, "row": row, "sha": full, "sha256": observed, "gate": ctx.gate,
-                                    "run": run_url(ctx), "service": os.environ.get("GITHUB_SHA", "")}, sort_keys=True) + "\n")
+        inst = installer_sha256(files)
+        body = {"tag": tag, "row": row, "sha": full, "sha256": observed, "gate": ctx.gate, "run": run_url(ctx),
+                "service": os.environ.get("GITHUB_SHA", "")}
+        if inst:
+            body["install_sha256"] = inst
+        note.write_text(json.dumps(body, sort_keys=True) + "\n")
         # #465: only the bundle — the repo's one front door, the unprefixed tag (Rule-11 p7) — takes gh's default and
         # becomes Latest; a core or craft Release never takes Latest from it
         latest = [] if kind == "bundle" else ["--latest=false"]
         gh("release", "create", tag, *files, str(note), "--repo", ctx.repo, "--verify-tag", *latest, "--title", tag,
-           "--notes", f"dyad {kind} {tag}: row #{row}, cut {full[:7]}, sha256 {observed} (released, d-work #461)")
+           "--notes", f"dyad {kind} {tag}: row #{row}, cut {full[:7]}, sha256 {observed}"
+           + (f", install.sh sha256 {inst}" if inst else "") + " (released, d-work #461)")
         return "released", "ok", f"{tag} at {full[:7]}: {'tag created' if not at else 'tag existed'}, Release created, sha256 {observed}"
     finally:
         git(ctx.root, "worktree", "remove", "--force", str(tmp / "tree"), check=False)

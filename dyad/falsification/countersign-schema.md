@@ -3,7 +3,7 @@
 > Moved from `crafts/countersign/falsification/schema.md` (the craft's last authored tree, commit `346a9a2`, 0.3.0) by #369 C3 (d-work #381); the craft's relative paths are re-pointed to the core's, nothing else is changed. The `ledger #N` citations are dyad-system's own history.
 
 **Claim (Operator's):** a unifying schema for the Countersign Architecture can be formed that maps
-cleanly to the existing dyad-system and dsys. Compared: dyad-system `ee89625`, dsys-repo `37fc52e`.
+cleanly to the existing dyad-system and dsys. Compared: dyad-system `ee89625`, the earlier system's repository `37fc52e`.
 The candidate is the eight-entity core of plan #156 §1, now `dyad/playbooks/countersign-model.md` Part I §1. The attack
 table is plan #156 §2's (`agent-corpus/d-work/plans/156.md`), carried with the rule it falsifies.
 
@@ -25,7 +25,7 @@ keeps its extension entities as a profile outside the core. Stated as `dyad/play
 dyad-system half is checked by the projector's test (`crafts/countersign/tests/test_project_countersign.py`, moved by C4) on a fixture and on the live
 instance.
 
-**Limits.** The dsys column is plan #156's reading of dsys-repo at `37fc52e`, verified there by its
+**Limits.** The dsys column is plan #156's reading of the earlier system's repository at `37fc52e`, verified there by its
 own PR (PR-C), not by anything in this craft. The D7 intake heuristic (a `<system>-<id>` refs token
 read as an intake origin) is inference, stated in the rule.
 

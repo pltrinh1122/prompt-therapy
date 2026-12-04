@@ -382,3 +382,68 @@ class LiveTests(livetest.LiveCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FirstBootRunbookTests(unittest.TestCase):
+    """#728: the first-boot run-book's commands, run in a scratch install made by `install.sh`: `commit-zones` makes one
+    commit per zone, each passing the installed pre-commit hook, and leaves nothing staged or changed; `home-launcher`
+    writes the home's launcher from the maintenance one, with its own marker, `--remote-control program`, and a seed that
+    names the inbox and not the first-boot play-book. `home-start` is not run: a background claude with no terminal is
+    unverified (plan F2)."""
+    @classmethod
+    def setUpClass(cls):
+        pkg = Path(__file__).resolve().parent.parent
+        cls.top = Path(tempfile.mkdtemp(prefix="dyad-first-boot-"))
+        archive = cls.top / "dyad.tar.gz"
+        subprocess.run([sys.executable, str(pkg / "scripts" / "package.py"), "build", str(archive)], check=True,
+                       capture_output=True, env=dyadlib.git_env())
+        (cls.top / "bin").mkdir(); stub = cls.top / "bin" / "claude"
+        stub.write_text("#!/bin/sh\nexit 0\n"); stub.chmod(0o755)
+        cls.env = {k: v for k, v in dyadlib.git_env().items() if k not in ("DYAD_INSTANCE", "DYAD_SESSION", "DYAD_RUNBOOKS")}
+        cls.env.update(PATH=f"{cls.top / 'bin'}{os.pathsep}{os.environ.get('PATH', '')}", GIT_AUTHOR_NAME="t",
+                       GIT_AUTHOR_EMAIL="t@example.com", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.com")
+        cls.d = cls.top / "t"
+        sha = __import__("hashlib").sha256(archive.read_bytes()).hexdigest()
+        subprocess.run(["/bin/sh", str(pkg / "scripts" / "install.sh"), "--yes", "--dir", str(cls.d), "--archive", str(archive),
+                        "--sha256", sha, "--no-launch"], check=True, capture_output=True, env=cls.env, stdin=subprocess.DEVNULL)
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.top, ignore_errors=True)
+
+    def step(self, name, **env):
+        return subprocess.run([str(self.d / "dyad" / "bin" / "dyad"), "runbook", "run", "first-boot", name], cwd=self.d,
+                              capture_output=True, text=True, env=dict(self.env, **env))
+
+    def git(self, *a):
+        return subprocess.run(["git", *a], cwd=self.d, capture_output=True, text=True, env=self.env, check=True).stdout
+
+    def test_commit_zones_then_home_launcher(self):
+        r = self.step("commit-zones", UNIT="maintain-0123abcd", ROW="1")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr); self.assertIn("postcondition ok", r.stdout + r.stderr)
+        subjects = self.git("log", "--format=%s", "first-boot").splitlines()
+        zones = [s.split(", ")[1].split(" zone")[0] for s in subjects]
+        self.assertEqual(sorted(zones), sorted(set(zones)), "one commit per zone")
+        self.assertIn("agent", zones); self.assertIn("craft", zones); self.assertIn("infra", zones)
+        # #747 (fix C1): on an unborn `main` the step makes `main` one empty root commit first, so the done-`Y` has a
+        # `main` to merge `first-boot` into with `--no-ff`
+        root = self.git("rev-parse", "refs/heads/main").strip()
+        self.assertEqual(self.git("show", "--name-only", "--format=", root).split(), [])
+        self.assertEqual(self.git("rev-list", "--max-parents=0", "first-boot").split(), [root])
+        for sha in self.git("rev-list", "main..first-boot").split():
+            files = self.git("show", "--name-only", "--format=", sha).split()
+            classify = dyadlib.load_guard("infra", "containment").classify
+            self.assertEqual(len({classify(f, self.d) for f in files}), 1, sha)
+        self.assertEqual(self.git("status", "--porcelain", "--untracked-files=no"), "")
+        scratch = self.top / "merge-probe"   # the merge the done-`Y` ratifies runs, in a copy so this checkout is untouched
+        subprocess.run(["git", "clone", "-q", "--no-hardlinks", str(self.d), str(scratch)], check=True, capture_output=True, env=self.env)
+        m = subprocess.run(["git", "-C", str(scratch), "merge", "--no-ff", "-q", "-m", "merge first-boot", "origin/first-boot"],
+                           capture_output=True, text=True, env=self.env)
+        self.assertEqual(m.returncode, 0, m.stderr)
+        r = self.step("home-launcher")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        gcd = Path(self.git("rev-parse", "--path-format=absolute", "--git-common-dir").strip())
+        home = (gcd / "dyad-launch-home").read_text()
+        self.assertIn("--remote-control 'program'", home); self.assertNotIn("'maintain'", home)
+        self.assertIn("DYAD_SESSION='program'\nexport DYAD_SESSION\n", home)   # #747 fix C2: the home is named provisionally too
+        self.assertIn("dyad-launched-home", home); self.assertNotIn("first-boot.md", home); self.assertIn("Read your inbox", home)
+

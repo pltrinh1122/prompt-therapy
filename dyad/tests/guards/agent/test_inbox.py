@@ -407,6 +407,20 @@ class WriteAheadTests(World):
         rc, _, err = self.as_seat("engineer-1537d8fb", "post", "program-59cec502", "--row", "5", "--kind", "report", "done")
         self.assertEqual(rc, 0, err)                                         # a report needs no board entry
 
+    def test_with_no_origin_the_fence_reads_the_local_main(self):
+        """d-work #747 fix A: a checkout with no `origin` remote judges the write-ahead fence on its local `main`, and
+        the relay lands there."""
+        d = self.clones["program-59cec502"]
+        git(d, "remote", "remove", "origin")
+        rc, _, err = self.relay()
+        self.assertEqual(rc, 1); self.assertIn("board/5.md is not on", err)            # no entry on the local main
+        self.board_set("owner=engineer-1537d8fb session_x", "waiting-on=unit engineer-1537d8fb", "next=send task-5")
+        self.assertTrue((d / INST / "d-work" / "board" / "5.md").is_file(), "the entry landed on the local main")
+        before = git(d, "rev-parse", "main")
+        rc, out, err = self.relay()
+        self.assertEqual(rc, 0, err); self.assertIn("on the local main", out)
+        self.assertEqual(git(d, "rev-parse", "main~1"), before)
+
     def test_the_entry_must_name_the_seat_and_be_this_sessions(self):
         self.board_set("owner=engineer-1537d8fb session_x; counsel-0032b4c0 session_y", "waiting-on=unit engineer-1537d8fb", "next=send task-5")
         rc, _, err = self.relay(to="distribute-a603e150", harness="h3")    # not the entry's last writer: no owner added

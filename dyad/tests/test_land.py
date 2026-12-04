@@ -146,6 +146,33 @@ class LandTests(unittest.TestCase):
         self.assertEqual(rc, 1); self.assertIn("already landed", err)
         self.assertEqual(self.main_at_origin(), head, "nothing pushed")
 
+    def record(self, rid=1):
+        return dyadlib.load_guard("agent", "provenance").parse(git(self.origin, "show", f"main:{INST}/d-work/provenance/{rid}.md"))
+
+    def test_after_entry_lands_a_repeated_answer_and_refuses_a_replay_or_a_moved_record(self):
+        """#739: with `--after-entry <n>` the count the caller read keys the test. The same `Y plan` words land a second
+        time when the record holds n entries; the same line again (the lost-output re-run) is already landed; a stale
+        count is refused naming the count found; and the row's `disposed` and the record move together (Rule-7 p5)."""
+        for args in ((("-d", "Y plan", "--said", "Y"), "disposition"), (("--prompt", "go on"), "prompt")):
+            (flags, kind) = args
+            with self.subTest(kind=kind):
+                n = len(self.record())
+                rc, _, err = self.dwork("state", "1", "planned", *flags, "--after-entry", str(n), "--land")
+                self.assertEqual(rc, 0, err)
+                rc, _, err = self.dwork("state", "1", "planned", *flags, "--after-entry", str(n + 1), "--land")
+                self.assertEqual(rc, 0, err)
+                es = self.record(); self.assertEqual(len(es), n + 2)
+                self.assertEqual([e["kind"] for e in es[n:]], [kind, kind])
+                head = self.main_at_origin()
+                rc, _, err = self.dwork("state", "1", "planned", *flags, "--after-entry", str(n + 1), "--land")
+                self.assertEqual(rc, 1); self.assertIn("already landed", err)
+                rc, _, err = self.dwork("state", "1", "planned", *flags, "--after-entry", str(n), "--land")
+                self.assertEqual(rc, 1); self.assertIn(f"holds {n + 2} entries, not the {n}", err)
+                self.assertEqual(self.main_at_origin(), head, "nothing pushed")
+        row = dyadlib.parse_row_file(git(self.origin, "show", f"main:{INST}/d-work/rows/1.md"))
+        self.assertEqual(len([e for e in row.disposed.split(";") if e.strip()]),
+                         len([e for e in self.record() if e["kind"] == "disposition"]))
+
     def test_a_slug_line_lands_once_the_row_holds_it(self):
         """#622 Decision 2: `state <id> <same state> --slug <s>` is not already landed until the row holds that slug,
         and its subject says so; the same line again is."""
@@ -585,6 +612,41 @@ class LandTests(unittest.TestCase):
         self.assertFalse(same.exists()); self.assertEqual(diff.read_text(), "# Plan #2\nedited after landing\n")
 
 
+
+    def test_with_no_origin_a_record_lands_on_the_local_main(self):
+        """d-work #747 fix A: a checkout with no `origin` remote lands on its local `main` — the same commit, nothing
+        fetched or pushed, one line saying so — and its base is read from that `main`."""
+        git(self.seat, "remote", "remove", "origin")
+        before = git(self.seat, "rev-parse", "main")
+        rc, out, err = self.dwork("state", "1", "planned", "-d", "Y plan", "--said", "Y", "--land")
+        self.assertEqual(rc, 0, err)
+        head = git(self.seat, "rev-parse", "main")
+        self.assertEqual(git(self.seat, "rev-parse", "main~1"), before, "one commit on the local main")
+        self.assertIn(f"landed {head} on the local main (no origin remote: nothing fetched or pushed)", out)
+        self.assertEqual(git(self.seat, "rev-parse", "HEAD"), head); self.assertEqual(self.status(), "", "the checkout follows its main")
+        self.assertIn("state: planned", (self.seat / INST / "d-work" / "rows" / "1.md").read_text())
+        self.assertEqual(self.hook_runs(), [], "no push, so no hook run")
+        self.assertEqual(self.main_at_origin(), before, "the former origin is untouched")
+        rc, _, err = self.dwork("state", "1", "planned", "-d", "Y plan", "--said", "Y", "--land")
+        self.assertEqual(rc, 1); self.assertIn("already landed", err)                  # the base is the local main
+        plan = self.seat / INST / "d-work" / "plans" / "1.md"
+        plan.parent.mkdir(parents=True); plan.write_text("# Plan #1\n")
+        rc, out, err = self.dwork("land", str(plan), "-m", "ledger: plan #1")         # a copy landed is restored, then followed
+        self.assertEqual(rc, 0, err)
+        self.assertIn("on the local main", out); self.assertEqual(self.status(), "")
+        self.assertEqual(git(self.seat, "rev-parse", "HEAD"), git(self.seat, "rev-parse", "main"))
+
+    def test_with_no_origin_a_checkout_off_main_moves_only_main(self):
+        """d-work #747 fix A: off `main`, the local `main` is moved by compare-and-swap and the checkout keeps its branch."""
+        git(self.seat, "remote", "remove", "origin")
+        git(self.seat, "checkout", "-q", "-b", "work")
+        before = git(self.seat, "rev-parse", "main")
+        rc, out, err = self.dwork("state", "1", "planned", "-d", "Y plan", "--said", "Y", "--land")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(git(self.seat, "rev-parse", "main~1"), before)
+        self.assertEqual(git(self.seat, "rev-parse", "HEAD"), before, "the checkout's own branch is untouched")
+        self.assertEqual(git(self.seat, "symbolic-ref", "--short", "HEAD"), "work")
+        self.assertIn("on the local main", out)
 
 class UtcDateTests(unittest.TestCase):
     """#592 R-b: `land`'s already-landed test and the batch's Done-order test are given UTC's date, whatever the host's

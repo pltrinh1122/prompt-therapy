@@ -1917,3 +1917,266 @@ property 3). A row would also have to name the repository, which a public manife
 The other pairs are as amendment #690 left them. Coherent, orthogonal.
 
 Disposition: see ledger #700.
+
+## Amendment — d-work #703 (2026-11-14: the attention ledger's paired and registered kinds and its replay)
+
+**Claim (plan #703 revisions 1 and 2; provenance #703 entries 1, 2 and 4):** the attention ledger (#700) also references
+where the operator sits — each system's `paired-units`, or a provenance entry for a pairing no system holds — and says
+when the two disagree. Every checkout that names the central repository registers once, and `sync` replays the board's
+history, so no question asked between two syncs is lost.
+
+| # | Attack | Result | Survivor |
+|---|--------|--------|----------|
+| P1 | A ledger pairing becomes authority. | **Survives, scoped** | `attention pair` refuses a `--ref` that does not resolve to a record, and a system that holds its own `paired-units`. Routing (Rule-16 Presence) never reads the ledger. |
+| P2 | The preference stays the authority. | **Survives** | The drift line names the preference as the one that stands, and the next sync rewrites the ledger from it. |
+| P3 | The operator's identity is not proven. | **Survives, scoped** | As in #700 (L2), whoever can push to the central repository is taken as the operator; the entry names the record that declares the pairing. |
+| P4 | A unit name copies preference content. | **Survives, scoped** | A unit name is an identifier, as a row id is (#700); the entry holds no other text, and its `ref` points at the preference file at a commit. |
+| P5 | Drift lines fit the seven-line bound. | **Survives** | At most one line per system, then one overflow line; `--full` lists them all. |
+| P6 | A system with no preference has nowhere to hold a pairing. | **Refuted** | That is the case `attention pair` exists for, its ref the system's provenance entry. |
+| R1 | Replay recovers what deriving the present alone lost. | **Survives, scoped** | The board is written write-ahead (#535), so every recorded ask is in some commit's tree. One asked only in chat is invisible here as everywhere: an incident. |
+| R2 | The replay stays cheap. | **Survives, scoped** | It walks only commits touching the board, the rows or the preferences since the watermark, reading changed files by `git show`; the first backfill, from `--since <commit>`, is the one long run, and its time is printed. |
+| R3 | Replay resurrects closed matters. | **Refuted** | Events are appended in commit order up to `HEAD`, and a closer refs the commit it closed at, so every item that closed gets its closer in the same run. |
+| R4 | `registered` duplicates presence. | **Survives, scoped** | It names the presence file at a commit, copies none of its lines, and routing never reads it. |
+| R5 | The home's warning can block the home. | **Survives** | It reads the checkout's config only, never the network, and never refuses. |
+
+**Verdict:** the claim survives.
+- **Vocabulary:** the `attention ledger` row names the kinds `paired`, `unpaired` and `registered`, that the ledger references pairings and never makes one, and the replay.
+
+**Pairwise (Rule-5).**
+- **3–2**: the ledger writes are no ratification event (Rule-2 Not ratification, amendment #703 of its record); Rule-3's questions are unchanged.
+- **3–16**: `paired-units` stays Presence's declaration; the board stays the source of every entry the replay derives.
+
+The other pairs are as amendment #700 left them. Coherent, orthogonal.
+
+Disposition: see ledger #703.
+
+## Amendment — d-work #706 (2026-11-14: the next-best disposition and the question page)
+
+**Claim (the operator, provenance #706 entries 1–5):** the home presents outstanding dispositions so the operator need
+not scroll for them or hold several kinds at once; "`next-best-disposition` is determined by both judgement (`dmc`) and
+rules (DAG dependency)". This amendment states PR 1: the page, the eligibility filter and the outcomes. The weighted
+order is PR 2's, after #705.
+
+| # | Attack | Result | Survivor |
+|---|--------|--------|----------|
+| N1 | Rules alone order the questions. | **Refuted** | The dependency graph is a partial order and says nothing between independent questions; judgement orders those (plan #706, C1). |
+| N2 | Judgement alone orders them. | **Refuted** | It can put a dependent before its prerequisite, a re-ask. Rules filter and judgement orders: a question is presented only when every gating predecessor is answered, and judgement never overrides an edge (C2, C3). |
+| N3 | Every edge in the records gates asking. | **Refuted** | "Merges after" orders landing, not asking, and a plain `refs` is untyped; only `gates`, the parent-Done gate and `order: required` steps gate (C5). The sentence names them. |
+| N4 | Code can find every edge. | **Refuted** | An edge found in flight is in no record; judgement flags it on the card and the home records it in `gates` or asks, never applying it silently (C6). |
+| N5 | Deferring a question can lose it. | **Refuted** | A deferred or gated question stays recorded on the board, is counted in Coming and shown on its card; deferral governs only asking, never starting work (plan #706 V3, U9). |
+| N6 | A setting can make a destructive or release question batchable. | **Refuted** | The core floor holds whatever `open-kinds-max`, `solo-binding-min` or `present` says; Rule-8 and Rule-11 keep those questions single, and the sentence restates their outcome, not their ownership. |
+| N7 | The page becomes a second place where answers are given. | **Refuted** | The page is a cache of the board, rendered after the board is written; it holds no `Y` and every answer is given in chat, read from the row and its record (Rule-2, Rule-7). |
+| N8 | The page leaks what a public repository may not hold. | **Refuted** | `dyad board cards --html` writes outside every repository, the page is private, and a test fails a card holding full evidence or the central repository's name (V5). |
+| N9 | The card's WHAT, WHY and HOW are invented by code. | **Survives, scoped** | The asker writes them once, when it asks, with the question; code renders what is recorded and prints `(see plan)` with the path for a missing field (V2). |
+| N10 | Not presenting another dyad unit's question in the home hides it from the operator (plan revision 2, entry 9). | **Refuted** | The closing line still counts it as `in <unit>` (#670), and it is presented in the chat where it was asked; a solo's question has no chat the operator sits at and is still presented through the home (V7, V8). |
+
+**Verdict:** the claim survives for PR 1.
+- **Rules:** Batch disposition gains one bullet: the next-best disposition, a question held by another dyad unit presented only there, its gating edges, the outcomes, the counts in Coming, the question page under `question-page` and the `details:` pointer; Provenance gains its line.
+- **Vocabulary:** `next-best disposition` and `question page`, owner Rule-3; the `awaiting you` row names `gated`, `deferred` and `details:`.
+
+**Pairwise (Rule-5).**
+- **3–2**: the record authorizes nothing; Binding is unchanged, and every `Y` binds only what its own question names.
+- **3–8**: a destructive question is still asked singly under Rule-8; the record only restates that outcome.
+- **3–11**: a release question keeps Rule-11's own forms and the release gate; the record restates its solo outcome.
+- **3–16**: the board store stays the source; the new keys are optional, so no stored entry migrates, and the page is no store.
+- **3–7**: no provenance entry is written by presenting, and every answer is still entered verbatim from chat.
+
+The other pairs are as amendment #703 left them. Coherent, orthogonal.
+
+Disposition: see ledger #706.
+## Amendment — d-work #705 (2026-11-14: the operator's attention strategy orders what reaches the operator)
+
+**Claim (the operator, provenance #705 entry 1):** a strategy for the operator's attention across units, the board and
+the backlog. It must account for a mood that shifts daily, while being grounded on intermediate and long-term goals
+that do not. The mechanism must be one for every operator, with each operator's own rules and records kept apart.
+
+| # | Attack | Result | Survivor |
+|---|--------|--------|----------|
+| T1 | Today's focus can overturn the goals. | **Survives, scoped** | Under `goals-first` focus orders only within one alignment tier, so it cannot lift a row past a goal-aligned one; `blend` lets it, an operator's own choice. |
+| T2 | A goal can push owed work down. | **Refuted** | Promotion's P1 and P2 sit above every goal in the order; the conflict rule orders choices, never what is owed. |
+| T3 | The grounding is the home's to bend. | **Survives, scoped** | Each `serves` line is recorded write-ahead with its reason and shown with its item, so the operator sees and corrects it; a line the row has changed past is re-recorded before use. |
+| T4 | Goal text reaches a public store. | **Survives, scoped** | Every public record names a goal by its id; its words live in the operator's store and the chat. The fallback `ATTENTION.md` is public, and the play-book says so when the first goal is entered there. |
+| T5 | An operator's own record changes authority. | **Refuted** | An overlay outcome whose effect is `acts` or `skips` is refused, and the strategy is a form (`dmc:preference-kind`). |
+| T6 | With no goals the order changes anyway. | **Survives, scoped** | With no goals every candidate is in one tier; only focus moves ties, and with no focus the order is the existing one. |
+| T7 | An inferred focus passes as the operator's words. | **Refuted** | It is stored `inferred`, weighs half, is shown as the home's reading, and is never a provenance entry. |
+| T8 | One cabinet's focus reorders another's. | **Survives, scoped** | The store is the operator's whose checkout names it; `serves` and `focus` sit on that cabinet's own cross-row file (#594). |
+| T9 | Uptake measures attention. | **Survives, scoped** | It is a proxy, counted by goal; the replies-per-disposition count (the cabinet Guide §12 item 7) stays the measure. |
+| T10 | WSJF needs a size term. | **Confirmed** | The dyad records no size estimate, and altitude splits a row rather than measuring one; the order drops the term (a departure from intent reading (b), stated in plan #705). |
+
+**Verdict:** the claim survives, without the size term.
+- **Rules:** Batch disposition's Recommended part is ordered within each kind by the operator's attention strategy, each row
+  named with the goal it serves; Provenance gains its line.
+- **Records:** `dmc:attention-strategy` (new); `dmc:promotion` places goal alignment after P2; `dmc:recommended-next` orders
+  by it and shows the goal id; `dmc:backlog-staleness`'s `unwanted-candidate` reads `serves none` at two readings.
+- **Vocabulary:** `attention strategy`, owner Rule-3.
+
+**Pairwise (Rule-5).**
+- **3–2**: the strategy is a form and authorizes nothing; no `Y` binds wider for it, and a goal is entered only from the
+  operator's words.
+- **3–7**: a goal's words are the operator's, copied verbatim from a prompt into the operator's store, never composed;
+  provenance keeps the prompt as it does every prompt.
+- **3–16**: `serves` and `focus` are keys of the cabinet's cross-row board file, written write-ahead as every board key is.
+
+The other pairs are as amendment #706 left them. Coherent, orthogonal.
+
+Disposition: see ledger #705.
+## Amendment — d-work #707 (2026-11-14: the attention mandate)
+
+**Claim (the operator, provenance #707 entry 1):** "create a Rule for attention row to not require dispositions from
+operator but from conditions set by the playbook of the attention ledger", since attention is back-office work meant to
+be invisible to the operator.
+
+The home's reading (plan #707, M1–M6) is carried here, with the plan's attacks.
+
+| # | Attack | Result | Survivor |
+|---|--------|--------|----------|
+| M1 | An attention row needs no disposition at all. | **Refuted for code, survives for data** | A fix reaches `main` only by a merge, which is the operator's (Rule-2). Every question that only protects the operator's time can go; the Done stays. |
+| M2 | Attention data writes need a row. | **Refuted** | Sync, replay, a re-run backfill and a pairing are clerical (Rule-2 Not ratification, #703), and need no row. |
+| M3 | The intent and plan questions are needed. | **Survives, as a mandate** | `attention-mandate`, shaped as `hardening-mandate` (#692): the operator's grant stands for both questions, and the play-book's condition (`dmc:attention-due`) decides when. |
+| M4 | The Done interrupts. | **Survives, scoped** | `dmc:next-best-disposition`'s outcome `weekly` holds every attention Done for the weekly review, asked there as one batch. |
+| M5 | "Invisible" means unreported. | **Refuted** | The operator owns the ledger: the work is reported in one line at the weekly review, its rows stay on the board, and Coming counts `weekly <n>`. |
+| M6 | The class is clear. | **Survives, scoped** | `dmc:attention-work`, A1–A4. A1 (source) is read mechanically; A2–A4 are judged when the row is planned, and a failure makes the row ordinary. |
+| P1 | A second mandate preference copies #692's. | **Survives, scoped** | The class check becomes per key; `hardening-mandate`'s behaviour is unchanged, which the tests pin. |
+| P2 | A Done deferred is a Done skipped. | **Refuted** | It is asked, at the review. Nothing merges before its `Y`, and destructive or release is never weekly. |
+| P3 | Weekly batching starves an urgent fix. | **Survives, scoped** | The ledger is a reference store: an outage delays entries and never loses one (#700 L6). A fix wanted sooner is a prompt, which opens an explicit row. |
+| P6 | The mandate hides work. | **Refuted** (M5) | See M5. |
+
+**Verdict:** the claim survives, as a mandate preference whose Done is always asked, weekly.
+- **Rules:** Rule-3 Scope gains the second standing mandate; Batch disposition's Coming counts `weekly <n>`; Rule-2 Binding names the fourth authority preference; Rule-7 property 4 names the key. Each gains its Provenance line.
+- **Vocabulary:** `mandate` names `attention-mandate: on`; `awaiting you` names `weekly <n>`.
+- **Records:** `dmc:attention-work` and `dmc:attention-due` (new); `dmc:next-best-disposition` gains `weekly`.
+
+**Pairwise (Rule-5).**
+- **3–2**: the mandate binds no wider than its class and ceiling. A4 excludes every never-accretable act, and the done-`Y` ratifies every merge.
+- **3–7**: the row's entry copies the grant's words, noted `mandate preference attention-mandate, <the grant's date>`, as #692's.
+- **3–16**: the transition is `backlog → open`, already in the table, and the presence reading's exclusion of a `mandate preference` note covers it.
+
+The other pairs are as amendment #705 left them. Coherent, orthogonal.
+
+Disposition: see ledger #707.
+## Amendment — d-work #709 (2026-11-14: next-best's weighted order, #706's PR 2)
+
+**Claim (plan #706, PR 2, accepted with its plan-`Y`):** next-best's weighted order — the order inside each outcome follows
+#705's attention order, then criticality and age by per-operator weights; the weekly review counts the uptake, and a
+tuning is proposed and applied only on the operator's `Y`.
+
+| # | Attack | Result | Survivor |
+|---|--------|--------|----------|
+| W1 | A weight can make a destructive or release question batch. | **Refuted** | The weights order inside an outcome; the floor, gated and weekly are decided first (the record's precedence), and a test pins a destructive question solo under any weight. |
+| W2 | Criticality needs judgement code cannot have. | **Survives, scoped** | Code counts only what it reads: the binding size, a Done checked against its output, an entry marked `present: solo`. What only judgement sees is the home's `present: solo`, as #706 left it. |
+| W3 | Two operators' weights collide on one board. | **Refuted** | Each answer's order is read from the answering cabinet's operator: the attention store first, then the preferences, then the record. A test gives two operators different next-bests from the same questions. |
+| W4 | The tuning changes a value on its own. | **Refuted** | The review prints a proposal and writes nothing; a weight changes only where the operator keeps it, as any preference value does (Rule-2 Not ratification). |
+| W5 | The uptake log holds the operator's words. | **Refuted** | Each line holds references and numbers only — the row ids, kinds, criticality and age — on the cabinet's cross-row entry, and keeps the newest 200. |
+| W6 | Age starves a fresh urgent question. | **Survives, scoped** | Age is weighted below criticality by default (0.5 against 1.0), and the attention order, which ranks what is owed first, comes before both. |
+
+**Verdict:** the claim survives. Rule-3 Batch disposition states the order and the proposal; the record's precedence
+fills the order clause #706 left pending and names its inputs; the vocabulary row `next-best disposition` names the
+weights; the backlog-grooming play-book gains step 7, the uptake reading.
+
+**Pairwise (Rule-5).**
+- **3–2**: the order shapes which question is shown first, never what a `Y` binds; a weight change is the operator's.
+- **3–16**: the uptake line is a key of the cabinet's cross-row board file, written in the answer's own ledger-only commit.
+
+The other pairs are as amendment #707 left them. Coherent, orthogonal.
+
+Disposition: see ledger #709.
+
+## Amendment — d-work #740 (2026-11-16: the attention calendar)
+**Claim (the operator's prompt, provenance #740 entry 1, "aligning it with the physical reality of the operator's
+calendar"; intent-`Y` entry 2 and the plan-`Y` recorded on the row):** the home presents the questions ready to ask
+against the operator's attention windows, by `dmc:attention-calendar`.
+- **Its outcomes:** an owed question is asked now; with no window list, nothing is held; a question that fits the
+  current window is asked in it; the rest are held for the next window, counted `deferred` in Coming with that window's
+  start.
+- **The windows:** marked events on the operator's bound calendar, read by the home through its connector as start and
+  end times only, and written to a private store.
+- **The fence:** no calendar content and no calendar id enters a tracked file or a provenance record, and Rule-7's
+  credential shapes gain the calendar id.
+- **The owner:** the preference `work-owner` names whose work this is, and so which binding is read.
+- **Writes:** a write to the calendar is no host action; it is its own question each time.
+
+| # | Attack | Result | Survivor |
+|---|--------|--------|----------|
+| C1 | Event titles leak into the repository through the window list. | **Refuted** | The list is times only; `dyad attention windows --set-file` refuses any other text, and the store is the private central repository or an untracked file in the git common dir. |
+| C2 | The calendar id leaks through a prompt or a plan. | **Survives, scoped** | The id lives only in the central settings or git config; an id pasted into a prompt fails the provenance and board guards at the push (Rule-7's new shape). Prose naming a calendar without the id's shape is read before send, as any private name is. |
+| C3 | The closing line, copied into chat, reveals the operator's schedule. | **Survives, scoped** | It names one start time, in the operator's own chat, computed at render and never written to the board store or any tracked file. |
+| C4 | Holding a question delays an urgent one. | **Refuted** | `asked now` precedes every other outcome. The code reads it from the attention strategy's owed tier and the core floor's kinds (destructive, release); a red PR the unit owns and a question an operator prompt asks for directly are held by no code path either, the home presenting them now by its conduct (A7), the split stated in the record. |
+| C5 | A stale window list holds questions forever. | **Refuted** | A list past its horizon reads `as today`, which holds nothing. |
+| C6 | The kernel cannot reach the connector, so the read is hollow. | **Survives, scoped** | The kernel reads only the store the home writes, as `dyad attention` reads the clone the operator names; with no list every command reads as before. |
+| C7 | A calendar write is a host action needing a plan-`Y`. | **Refuted** | Rule-8's target is the machine; an event is the operator's record outside the system, asked as its own question each time and never carried. |
+| C8 | Naming the owner's handle in a public preference is private data. | **Refuted** | It is the repository owner's public handle, already in every URL of the repository; the binding it selects stays private. |
+
+**Rule-5 pairwise (the pairs the change bears on):**
+- **2 (Binding):** coherent. A held question is asked later and is never answered for the operator; the calendar binds
+  nothing. Orthogonal: Rule-2 owns what a `Y` binds; Rule-3 when a question is presented.
+- **7 (Enforcement):** coherent. One more credential shape, enforced as the others are, and no calendar text in any
+  record. Orthogonal: Rule-7 owns what a record holds.
+- **8 (Classes):** coherent. A calendar write is outside the machine and outside Rule-8's target; Rule-3's play-book
+  asks it as its own question. Orthogonal.
+
+The vocabulary gains `attention calendar` and `attention window` (owner 3, used by 3). Coherent, orthogonal.
+
+Disposition: see ledger #740.
+
+## Amendment — d-work #737 (2026-11-16: the quoted answer)
+**Claim (the operator's words relayed via communicate-17f24597, provenance #737 entry 1; intent-`Y` entry 2, plan-`Y`
+recorded on the row):** an answer that opens with lines quoting the question it answers (`>`) reads as that answer
+bound to the quoted question, never as a `Y` plus a prompt. A bare answer stays valid. A quote matching no question
+asked and not yet answered binds nothing, and the agent asks which is meant. The recording verbs warn on such a quote
+and act on nothing (`dyadlib.quote_problems`, called by `board advance … answered-Y|N` and `dwork state …
+--said-file`). A form preference, `answer-quoting` (absent `off`), says whether the home invites the form. The ground,
+in the operator's words at #498 entry 238: "the intentional friction of me selecting and quoting the question before
+my Y reduces any accidental Y."
+
+| # | Attack | Result | Survivor |
+|---|--------|--------|----------|
+| Q1 | A quote lets a `Y` meant for one question bind another. | **Refuted** | A quote matching no outstanding question binds nothing: the agent asks which is meant (Answer grammar), and the verbs warn; a matching quote only confirms the binding Rule-2 already gives. |
+| Q2 | A check that acts on nothing is decorative. | **Survives, scoped** | The binding rule is the agent's conduct, stated in Answer grammar, and the verbs' warning is its mechanical witness. A refusal would block a recorder whose question text drifted by a word the operator never typed. |
+| Q3 | A quoted `Y/N:` line trips the inbox's disposition refusal when relayed. | **Refuted** | An answer is relayed by provenance entry, never in an inbox body (Batch disposition: a report names the row); Rule-7's fence holds it in the record. |
+| Q4 | A quote below the answer (bottom-posting) is misread. | **Survives, scoped** | Only leading quote lines are read as the quote; a quote below the answer is text, read as before. |
+| Q5 | Reading past leading quotes changes how every recorded answer reads. | **Refuted** | A bare answer has no leading `>` line, so its reading is unchanged, and `dmc:answer-grammar`'s outcomes keep their names. |
+
+**Rule-5 pairwise (the pairs the change bears on; no other Rule reads an answer's words):**
+- **2 (Binding of approval):** coherent. A `Y` binds the acts its question names, and the quote is evidence of which
+  question that is; it widens nothing, and a mismatched quote binds nothing until the agent's question is answered.
+  Orthogonal: Rule-2 owns what a `Y` binds; Rule-3 owns how an answer is read.
+- **7 (property 1):** coherent. A provenance entry's fenced body holds the words as typed, quote lines included, and the
+  fence keeps a `>` line from reshaping the file. Orthogonal: Rule-7 stores the words; Rule-3 reads them.
+
+The vocabulary gains `quoted answer` (owner 3, used by 3), and `answer grammar` names it. Coherent, orthogonal.
+
+Disposition: see ledger #737.
+
+## Amendment — d-work #747 (2026-11-17: the upstream incident report)
+**Claim (the operator's prompt, provenance #747 entry 1, "every dyad-system should know how to report incidents to both
+INCIDENTS.md as well as the upstream channels"; intent-`Y` entry 2, plan-`Y` entry 3):** an incident is recorded in the
+system's own `INCIDENTS.md` as before. When its fix would be in a craft the system installed unmodified (its craft
+registry row's `sha256` matches its tree, Rule-11 property 2), the agent also drafts an `issue` post for the upstream
+channels repository by `crafts/channels/playbooks/channel-post.md`, asked as that play-book's own posting question. The
+channels craft becomes a bundled craft on ground (a), because this Rule now cites it, so every install carries it, and
+first-boot step (c) registers every new system as a member.
+
+| # | Attack | Result | Survivor |
+|---|--------|--------|----------|
+| A1 | Bundling makes every install post upstream by default. | **Refuted** | Nothing is posted without that operator's own posting `Y`. The craft only makes posting possible, and the play-book's question publishes to the world, so no plan carries it (Rule-2). |
+| A2 | A downstream instance's own mistake gets reported upstream. | **Survives, scoped** | Only an incident whose fix lies in a craft installed unmodified goes upstream. The registry `sha256` is the mechanical test. Whether the cause lies there stays inference, and the operator judges it at the posting question. |
+| A3 | The public post leaks host or private data. | **Refuted** | The channels fence (`crafts/channels/rules/fence.md`, `posts.py check_text`) runs before any post is written, and the post is shown whole before its `Y`. |
+| A4 | Ground (b), purpose, would do without a Rule edit. | **Survives as an alternative** | (a) is chosen. "Every dyad-system should know how" states the process, which belongs in a Rule every system reads. A `PURPOSE` line alone would ship the craft without saying when to use it. |
+| A5 | Bundling an untagged craft breaks the bundle guard. | **Refuted** | Rule-11 property 7 lets an unreleased craft be absent from `BUNDLE.md` until its first release adds its row. The declaration and the citation land together, the craft-zone PR first with this one stacked on it, so the guard sees a cited, declared craft. |
+| A6 | An installed system with no hosted repository others can read is no member, so it can never post upstream, and the path is unreachable for exactly the systems that most need it (found by plan #747 revision 3's install test, finding F). | **Confirmed** | With no membership the agent says so in the incident's row and hands the drafted post to the operator, who may have any member system they attend post it under that system's own posting question. The post is still asked as a posting question, now in the member system, so nothing reaches the world without that system's `Y`. First-boot's greeting says so, so the operator learns it at install. |
+
+**Rule-5 pairwise (the pairs the change bears on):**
+- **2 (Binding):** coherent. A post publishes to the world and is asked as its own question. No plan or Done carries
+  it, as Rule-2's never-accretable list holds of every act that reaches the world. Orthogonal: Rule-2 owns what a `Y`
+  binds; Rule-3 owns when an incident is recorded and where.
+- **7 (properties 2 and 4):** coherent. A post holds the agent's own words about an incident and never provenance. The
+  channels fence refuses credential shapes as Rule-7's store does. Orthogonal.
+- **11 (property 2):** coherent. The citation is ground (a): the craft declares itself bundled, and `bundle.py`
+  `check_citations` judges the pair. Orthogonal: Rule-11 owns what a bundled craft is; Rule-3 only cites the play-book.
+- **Intake (this Rule):** coherent. What another system posts upstream reaches this home as an intake, a defect,
+  surfaced exactly as carried. The new bullet sends; Intake receives.
+
+No term is added or changed (Rule-6): `incident`, `intake` and the craft registry are already defined, and `channels` is
+the craft's name.
+
+Disposition: see ledger #747.

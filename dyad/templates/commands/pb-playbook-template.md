@@ -6,7 +6,7 @@ argument-hint: "<the play-book's parameter, if it takes one>"
      artifact). To add one: copy to .claude/commands/pb-<name>.md, replace every <playbook> with the play-book's
      file stem and <parameter> with its parameter (or delete that line), and list it in interaction.md §6. The
      play-book must already exist as dyad/playbooks/<playbook>.md with a run-book dyad/runbooks/<playbook>.md: a
-     command is never written in place of a play-book. The pattern is dsys's pb-* family, cited by name only. -->
+     command is never written in place of a play-book. The pattern is an earlier dyad system's pb-* family, cited by name only. -->
 
 Play-book `<playbook>`. Parameter: $ARGUMENTS
 

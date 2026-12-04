@@ -1,7 +1,6 @@
 # Agent operating frame (agent zone)
 
-Practice: the Dyad Practice (github.com/The-Dyad-Practice-Commons/the-dyad-practice)
-and dyad-bond (github.com/pltrinh1122/dyad-bond), **not** registered with the commons.
+Practice: the Dyad Practice (github.com/The-Dyad-Practice-Commons/the-dyad-practice); craft lineage: dyad-bond.
 Core craft: `dyad-operator` (`dyad/`). Crafts: `crafts/sysadmin/` (system administration,
 Tended; extracted #155), `crafts/sysarch/` (system architecture, Tended; extracted #160 — the
 System Architecture rules live there), `crafts/syseng/` (system engineering, Tended; extracted

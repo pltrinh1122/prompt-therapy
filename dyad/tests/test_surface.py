@@ -243,7 +243,7 @@ class SurfaceTests(unittest.TestCase):
         rows = {r[0]: r for r in self.s["S9"]}
         self.assertEqual(sorted(rows), sorted(["core library path", "guard contract", "craft registry row", "craft manifest",
                                                "bundled-craft declaration", "instance manifest contribution",
-                                               "Tended craft layout"]))
+                                               "Tended craft layout", "installer"]))
         # 1. the core library path: the constant, the tree, and the insert in every craft guard
         lib = rows["core library path"]
         self.assertEqual(ticks(lib[1])[0].rstrip("/"), dyadlib.CORE_LIBRARY)
@@ -270,6 +270,18 @@ class SurfaceTests(unittest.TestCase):
         decl = ticks(rows["bundled-craft declaration"][1])
         self.assertTrue(bundle.DECLARED.search(decl[0]), decl[0])
         self.assertTrue(bundle.PURPOSE_LINE.search(decl[1].replace("<one line>", "serves every operator")), decl[1])
+        # 5b. the installer (d-work #721): the asset name, every flag its argument loop reads, the flags variable and
+        # the launcher's two paths, both ways
+        release = dyadlib.load_module(PKG / "scripts" / "release.py", "release_surface")
+        form = ticks(rows["installer"][1])
+        self.assertEqual(form[0], release.INSTALLER)
+        loop = (PKG / "scripts" / release.INSTALLER).read_text()
+        read = set(re.findall(r'"\$arg" = (--[a-z0-9-]+)', loop))
+        self.assertEqual({f for f in form if f.startswith("--")}, read)
+        self.assertIn("DYAD_CLAUDE_FLAGS", form); self.assertIn("DYAD_CLAUDE_FLAGS", loop)
+        for path in ("<git common dir>/dyad-launch", "<git common dir>/dyad-launched"):
+            self.assertIn(path, form); self.assertIn(path.split("/")[-1], loop)
+        self.assertIn("install_sha256", form); self.assertIn('"install_sha256"', (PKG / "scripts" / "release.py").read_text())
         # 6. the instance `*.local.txt` lists, in S2
         s2 = {r[0]: r for r in self.s["S2"]}
         for store, name in (("provenance legacy", provenance.LEGACY), ("public remotes", privatecite.PUBLIC),

@@ -90,7 +90,9 @@ class ProvenanceTests(unittest.TestCase):
                        "github_pat_11ABCDEFG0abcdefghijklmnop",
                        "sk-ant-" + "api03-" + "Ab3_dE-f" * 8,   # #52; assembled so no key-shaped literal is tracked
                        "-----BEGIN OPENSSH PRIVATE KEY-----",
-                       "Authorization: Bearer abc.def.ghi"):
+                       "Authorization: Bearer abc.def.ghi",
+                       "c0ffee" + "@group.calendar." + "google.com",     # #740: a calendar id, assembled likewise
+                       "en.usa#holiday" + "@import.calendar." + "google.com"):
             root = fixture({"7.md": GOOD.replace("do the thing", secret)})
             self.assertTrue(fails(pv.check_package(root)), secret)
 
@@ -182,7 +184,7 @@ class ReleaseRecordTests(unittest.TestCase):
         self.assertEqual(fails(pv.check_package(root)), [])
 
     def test_a_by_reference_disposition_has_the_reference_shape(self):
-        ref = "run 41331223332 approved by pltrinh1122 at 2026-11-01T17:02:09Z"
+        ref = "run 41331223332 approved by octo-operator at 2026-11-01T17:02:09Z"
         self.assertTrue(pv.REF_BODY.fullmatch(ref)); self.assertTrue(pv.REF_BODY.fullmatch(ref[:-4] + "Z"))
         for bad in ("Y", "run x approved by p at 2026-11-01T17:02Z", "run 1 approved by p at 2026-11-01", "run 1 approved by -p at 2026-11-01T17:02Z"):
             self.assertIsNone(pv.REF_BODY.fullmatch(bad), bad)

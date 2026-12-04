@@ -23,8 +23,8 @@ The cases:
   `head-moved`: back to verifying, the new head recorded, the evidence and the question withdrawn, the holder told and
   the owners cc'd; the new heads are then verified in the same run.
 - #587 X5: a verifying entry whose every PR is up at its recorded head gets the combined merge onto main and its
-  evidence: `evidence-verified` with the sha256, or `evidence-failed` with the conflict or the first FAIL line as the
-  note; an evidence run that says nothing about the PRs is told to home and fires nothing.
+  evidence: `evidence-verified` with the sha256, or `evidence-failed` with the conflict or the first FAIL line, the
+  failing test ids under it joined (#738), as the note; an evidence run that says nothing about the PRs is told to home and fires nothing.
 - #594: the home is per cabinet — `home(…, cabinet)` reads that cabinet's `_cos[-<operator>]` file, `escalate` tells
   the home of the row's cabinet, and the sweep tells each cabinet's home its own in-flight lines.
 - #587 X10: `evidence --out` writes those verdicts as JSON lines and fires, posts and lands nothing, refused in a job
@@ -56,7 +56,7 @@ def evidence_ok(repo, sha):
 
 def run(argv, repo, corroborate=passing, evidence=evidence_ok, **envs):
     out, err = io.StringIO(), io.StringIO()
-    with unittest.mock.patch.dict(os.environ, {"DYAD_INSTANCE": INST, "GITHUB_ACTIONS": "", **envs}), \
+    with unittest.mock.patch.dict(os.environ, {"DYAD_INSTANCE": INST, "GITHUB_ACTIONS": "", "AUTOMATON_EVIDENCE_SANDBOX": "", **envs}), \
          unittest.mock.patch.object(am, "corroborate", corroborate), \
          unittest.mock.patch.object(am, "evidence_at", evidence), \
          contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
@@ -574,6 +574,29 @@ class AutomatonTests(unittest.TestCase):
         (msg,) = self.inbox(self.ENG)
         self.assertIn("kind: relay", msg); self.assertIn("row #14 building: the evidence failed", msg)
         self.assertIn(f"ring owed: {self.ENG}", out)
+
+    def test_a_failing_suite_names_its_tests_in_the_note(self):
+        """#738: the ids `suite_failures` prints under a `FAIL [Rule-12]` line join it in the note, first id first, so
+        a red runner run names its test; a note cut at 300 characters still holds the first id."""
+        self.w.write_main(self.verifying_row(14, "verifying", [(7, self.sha)]))
+        long_why = "x" * 400
+        failing = lambda repo, sha: (1, [f"head={sha}", "FAIL [Rule-12] tests failed (dyad/tests):",
+                                          "ERROR: test_a (mod.Cls.test_a) — RuntimeError: boom",
+                                          f"FAIL: test_b (mod.Cls.test_b) — AssertionError: {long_why}",
+                                          "ok   [b] fine", f"evidence-sha256={EV}"])
+        rc, out, err = run(["run"], self.w.seat, evidence=failing)
+        self.assertEqual(rc, 0, out + err)
+        note = self.entry(14)["note"]
+        self.assertIn("FAIL [Rule-12] tests failed (dyad/tests): ERROR: test_a (mod.Cls.test_a) — RuntimeError: boom; FAIL: test_b", note)
+        self.assertLessEqual(len(note), 300)
+
+    def test_failing_blocks_join_ids_to_their_own_fail_line(self):
+        lines = ["FAIL [invariant] m: x", "FAIL [Rule-12] tests failed (dyad/tests):", "ERROR: test_a (m.C.test_a)",
+                 "FAIL: test_b (m.C.test_b)", "ok   [c] fine", "FAIL [guards] g bad"]
+        self.assertEqual(am.failing_blocks(lines), ["FAIL [invariant] m: x",
+                         "FAIL [Rule-12] tests failed (dyad/tests): ERROR: test_a (m.C.test_a); FAIL: test_b (m.C.test_b)",
+                         "FAIL [guards] g bad"])
+        self.assertEqual(am.failing_blocks(["ERROR: stray", "ok   [a]"]), [])
 
     def test_a_combined_conflict_fails_without_running_the_evidence(self):
         eight = self.w.pr(8, "dyad/zz-pr.txt", "eight's version\n")                   # the same file as PR #7

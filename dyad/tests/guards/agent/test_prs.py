@@ -46,6 +46,22 @@ class DworkLinkTests(unittest.TestCase):
         self.assertEqual(d.cited("d-work #2 and again d-work #2"), [2])
     def test_contract(self):
         self.assertEqual((d.ENTITY, d.CORPUS, d.TRANSACTION, d.FIELDS), ("pr", "agent", True, ("body",)))
+    def test_a_base_with_no_store_reads_as_an_empty_ledger(self):
+        """#715: a fresh system's `main` holds no d-work store; the gate judges the range against an empty ledger, a cited
+        row refused as unknown with its message and a range citing none refused as uncited, never a traceback."""
+        import os, subprocess, tempfile
+        root = Path(tempfile.mkdtemp()); sh = lambda *a: subprocess.run(a, cwd=root, check=True, capture_output=True, text=True)
+        sh("git", "init", "-q", "-b", "main"); sh("git", "config", "user.email", "t@t"); sh("git", "config", "user.name", "t")
+        sh("git", "commit", "-q", "--allow-empty", "-m", "root"); base = sh("git", "rev-parse", "HEAD").stdout.strip()
+        os.environ.pop("DYAD_INSTANCE", None)
+        sh("git", "checkout", "-q", "-b", "agent/1-x"); (root / "f").write_text("f"); sh("git", "add", "-A")
+        sh("git", "commit", "-qm", "work (d-work #1)")
+        got = d.check_transaction(root, base, sh("git", "rev-parse", "HEAD").stdout.strip())
+        self.assertEqual(len(got), 1); self.assertIn("#1 not in ledger", got[0])
+        (root / "g").write_text("g"); sh("git", "add", "-A"); sh("git", "commit", "-qm", "no citation")
+        sh("git", "checkout", "-q", "-b", "agent/none", base); (root / "h").write_text("h"); sh("git", "add", "-A")
+        sh("git", "commit", "-qm", "uncited"); self.assertIn("cites no", d.check_transaction(root, base, "HEAD")[0])
+
     def test_transaction_check_reads_branch_messages(self):
         import os, subprocess, tempfile
         root = Path(tempfile.mkdtemp()); sh = lambda *a: subprocess.run(a, cwd=root, check=True, capture_output=True, text=True)
