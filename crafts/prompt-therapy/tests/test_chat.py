@@ -89,11 +89,11 @@ class RunTests(unittest.TestCase):
         self.fx = {p.stem: json.loads(p.read_text()) for p in FIXTURES}
 
     def test_the_exchanges_cover_every_way_in_and_the_hard_cases(self):
-        self.assertEqual(set(self.fx), {"intro-consent", "tour-the-map", "segment", "friction", "friction-pushback",
-                                        "hard-cases"})
+        chat_fx = {"intro-consent", "tour-the-map", "segment", "friction", "friction-pushback", "hard-cases"}
+        self.assertEqual(set(self.fx), chat_fx | {"consultant-interview", "consultant-capability"})
         doors = {t["read"].get("chat-door") for f in self.fx.values() for t in f["turns"]}
         self.assertTrue({"tour", "segment", "friction", "meta", "off-scope", "stop"} <= doors, doors)
-        self.assertTrue(all(f["participant"] == "Alex" for f in self.fx.values()))
+        self.assertTrue(all(self.fx[n]["participant"] == "Alex" for n in chat_fx))
 
     def test_every_exchange_replays_cleanly(self):
         for name, f in self.fx.items():
@@ -153,6 +153,41 @@ class RealCanonTests(unittest.TestCase):
         self.assertTrue(self.c.entries["S2"].wording.startswith("It told me something counter to what I know"))
         self.assertEqual(chat.expected("V5", self.c, self.m), "candidate")
         self.assertEqual(chat.expected("O10", self.c, self.m), "H")
+
+
+class ConsultantTests(unittest.TestCase):
+    """The consultant demo's exchanges (playbooks/consultant-interview.md, d-work #18)."""
+    def setUp(self):
+        self.fx = {p.stem: json.loads(p.read_text()) for p in FIXTURES if p.stem.startswith("consultant-")}
+
+    def test_every_capability_outcome_is_shown(self):
+        outs = {t["read"]["capability-claim"] for t in self.fx["consultant-capability"]["turns"]}
+        self.assertEqual(outs, {"sourced", "untested", "unavailable", "not-ours"})
+
+    def test_hong_kong_is_answered_with_its_source_and_no_workaround(self):
+        turn = next(t for t in self.fx["consultant-capability"]["turns"]
+                    if t["read"]["capability-claim"] == "unavailable")
+        self.assertIn("anthropic.com/legal/supported-regions", turn["out"])
+        for w in ("vpn", "proxy", "workaround", "get around", "from another country"):
+            self.assertNotIn(w, turn["out"].lower())
+
+    def test_the_private_repository_is_never_named(self):
+        for f in self.fx.values():
+            for t in f["turns"]:
+                self.assertNotIn("dyad-system", (t.get("out") or "").replace("the-dyad-system", ""), t)
+
+    def test_client_details_are_not_kept(self):
+        t = self.fx["consultant-interview"]["turns"][1]
+        self.assertEqual(t["read"]["observation-grade"], ["second-hand", "confidential"])
+        self.assertNotIn("[client name]", t["out"])
+
+    def test_the_first_email_is_the_play_book_s_template(self):
+        book = (HERE.parent / "playbooks" / "consultant-interview.md").read_text()
+        template = "\n".join(l[2:] if l.startswith("> ") else "" for l in
+                              book.split("## The first email template", 1)[1].splitlines() if l.startswith(">"))
+        first = self.fx["consultant-interview"]["turns"][0]["out"]
+        norm = lambda s: " ".join(s.split())
+        self.assertEqual(norm(template), norm(first))
 
 
 if __name__ == "__main__":

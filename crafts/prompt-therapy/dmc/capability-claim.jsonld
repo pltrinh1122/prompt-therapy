@@ -1,0 +1,61 @@
+{
+  "@context": [
+    "https://schema.org",
+    {
+      "dyad": "urn:dyad:term:"
+    }
+  ],
+  "@id": "urn:dyad:dmc:prompt-therapy/capability-claim",
+  "@type": [
+    "DefinedTermSet",
+    "dyad:DecisionCriterion"
+  ],
+  "identifier": "capability-claim",
+  "name": "How a claim about the-dyad-system may be made in the consultant demo",
+  "description": "What Wren may say about what the-dyad-system can do, and how strongly, when a consultant asks in the demo interview.",
+  "dyad:decides": "How may this claim about the-dyad-system be made?",
+  "dyad:inputs": [
+    "the consultant's question",
+    "the public the-dyad-system repository at a commit Wren has read",
+    "where the consultant and their clients are"
+  ],
+  "hasDefinedTerm": [
+    {
+      "@type": "DefinedTerm",
+      "termCode": "sourced",
+      "name": "Shown in the public repository",
+      "dyad:when": "a capability the public the-dyad-system repository shows, in a file a reader can open",
+      "dyad:then": "state it with that file's path; never stronger than the file says"
+    },
+    {
+      "@type": "DefinedTerm",
+      "termCode": "untested",
+      "name": "Possible in principle, never run",
+      "dyad:when": "a capability the design allows that has never been run, such as the-dyad-system on an agent other than Claude",
+      "dyad:then": "state it as untested, and say what would show it works"
+    },
+    {
+      "@type": "DefinedTerm",
+      "termCode": "unavailable",
+      "name": "Not available where they are",
+      "dyad:when": "a capability their location or setting rules out, such as Claude in a region Anthropic's supported-regions policy does not list",
+      "dyad:then": "state the fact with its source; never suggest a way around it"
+    },
+    {
+      "@type": "DefinedTerm",
+      "termCode": "not-ours",
+      "name": "For the operator, not Wren",
+      "dyad:when": "pricing, terms, commitments, timelines, or anything about a private repository",
+      "dyad:then": "hold it, ask the operator, and tell the consultant the operator will answer; the private repository is never named"
+    }
+  ],
+  "dyad:precedence": "not-ours, then unavailable, then untested, then sourced",
+  "dyad:default": "not-ours",
+  "dyad:judgedBy": {
+    "dyad:kind": "inference",
+    "dyad:implementation": null
+  },
+  "isPartOf": "urn:dyad:craft:prompt-therapy",
+  "dyad:home": "playbooks/consultant-interview.md",
+  "dyad:owner": "prompt-therapy:product-development"
+}
