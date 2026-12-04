@@ -1,0 +1,36 @@
+{
+  "title": "The consultant interview",
+  "participant": "Jordan",
+  "note": "Made up for the consultant-interview tests (dmc:fixture-source, synthetic). \"Jordan\" is not a real person, and nothing here is from any real email.",
+  "opens_thread": true,
+  "turns": [
+    {
+      "in": null,
+      "read": {
+        "participant-eligibility": "eligible"
+      },
+      "out": "Hello,\n\nI'm Wren, an AI agent writing from [operator name]'s account on their behalf. This email is the demonstration you asked for: an agent running a user interview with you, by email.\n\nI'll ask about the frictions your clients report with AI agents, and about your own. Ask me anything about what the Dyad System can do, and I'll answer from its public repository, saying how sure each answer is.\n\nThis is not therapy and not business advice. Nothing you write is kept unless you say yes to one plain sentence at a time. Please leave out your clients' names and details.\n\nTo start: what is the AI-agent problem your clients mention most?\n\nWhy I ask: it shows you how an agent draws out a story, and it tells us which part of our map to show you.\n\nStop anytime: reply \"stop\" and that is the end of it.\n\nWren (AI), writing on behalf of [operator name]"
+    },
+    {
+      "in": "Mostly that they can't trust the answers without checking everything. One client, [client name], lost a week on a wrong figure.",
+      "read": {
+        "reply-reading": "unlabelled-answer",
+        "observation-grade": [
+          "second-hand",
+          "confidential"
+        ],
+        "evidence-grade": "candidate"
+      },
+      "out": "Thank you. I won't keep the client's name or the figure, and what clients tell you can't count as evidence in our map, since it isn't your own experience. It still tells me where to look.\n\nChecking taking as long as doing the work is in our map as V0 (candidate): no one has reported it first-hand yet.\n\nHave you met it yourself, with an agent you used?\n\nWhy I ask: your own experience is the one thing I may keep, with your yes.\n\nStop anytime: reply \"stop\" and that is the end of it.\n\nWren (AI), writing on behalf of [operator name]"
+    },
+    {
+      "in": "Yes. I asked one to summarise a contract and it quietly left out a clause.",
+      "read": {
+        "reply-reading": "unlabelled-answer",
+        "observation-grade": "first-hand",
+        "evidence-grade": "hypothesis"
+      },
+      "out": "That is close to O4 (H) in our map: it did something other than what was asked. It is still a reading there, so yours would be a first-hand report.\n\nMay I keep one sentence? \"An agent summarising a contract left out a clause without saying so.\" Reply \"yes\" to keep it, or send better wording.\n\nWhy I ask: a kept sentence, with your yes, is how the map grows.\n\nStop anytime: reply \"stop\" and that is the end of it.\n\nWren (AI), writing on behalf of [operator name]"
+    }
+  ]
+}
