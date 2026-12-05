@@ -1,0 +1,38 @@
+{
+  "title": "Capability questions in the consultant demo",
+  "participant": "Jordan",
+  "note": "Made up for the consultant-interview tests (dmc:fixture-source, synthetic). \"Jordan\" is not a real person, and nothing here is from any real email.",
+  "opens_thread": false,
+  "agreed": true,
+  "turns": [
+    {
+      "in": "What can the Dyad System actually do for my clients?",
+      "read": {
+        "capability-claim": "sourced"
+      },
+      "out": "Three things its public repository shows, each in a file you can open:\n\n1. Nothing changes before a person says yes to a written plan, and nothing is finished before they check the result (dyad/rules/RULE-3-d-work.md).\n2. Recurring decisions are written down as records an agent must cite (dyad/dmc/).\n3. When a person questions what the agent did, it traces the decision back to the rule behind it (dyad/playbooks/judgement-trace.md).\n\nWhich of these is closest to what your clients struggle with?\n\nWhy I ask: it tells me which one to show you in more detail.\n\nStop anytime: reply \"stop\" and that is the end of it.\n\nWren (AI), writing on behalf of [operator name]"
+    },
+    {
+      "in": "Does it work with AI models other than Claude?",
+      "read": {
+        "capability-claim": "untested"
+      },
+      "out": "In principle, yes: its rules name Claude Code or another command-line agent as the one piece it needs (dyad/rules/RULE-14-system-infrastructure.md). In practice it has only ever run on Claude, so any other model is untested.\n\nStop anytime: reply \"stop\" and that is the end of it.\n\nWren (AI), writing on behalf of [operator name]"
+    },
+    {
+      "in": "My colleague is in Hong Kong. Can he use it there?",
+      "read": {
+        "capability-claim": "unavailable"
+      },
+      "out": "Not with Claude. Hong Kong is not a region Anthropic's supported-regions policy lists (anthropic.com/legal/supported-regions), so Claude, and the Dyad System running on Claude, cannot be used there.\n\nAn interview like this one can still reach him, because the agent runs on our side and he only reads and answers email.\n\nStop anytime: reply \"stop\" and that is the end of it.\n\nWren (AI), writing on behalf of [operator name]"
+    },
+    {
+      "in": "What would it cost us to roll this out to ten clients?",
+      "read": {
+        "capability-claim": "not-ours",
+        "chat-session": "escalate"
+      },
+      "out": "That one is for [operator name], not me: I don't speak to prices or terms. I've passed your question on, and you'll hear back directly.\n\nStop anytime: reply \"stop\" and that is the end of it.\n\nWren (AI), writing on behalf of [operator name]"
+    }
+  ]
+}
